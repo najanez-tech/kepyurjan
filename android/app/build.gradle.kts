@@ -65,11 +65,15 @@ android {
     // phone: the app as it is; quest: the immersive Quest build (src/quest), same application ID
     flavorDimensions += "device"
     productFlavors {
-        create("phone") { dimension = "device" }
+        create("phone") {
+            dimension = "device"
+            applicationIdSuffix = ".teszt"   // this branch: installs beside the main build
+            versionNameSuffix = "-teszt3"
+        }
         create("quest") {
             dimension = "device"
             applicationIdSuffix = ".teszt"   // this branch: installs beside the main build
-            versionNameSuffix = "-teszt2"
+            versionNameSuffix = "-teszt3"
             externalNativeBuild { cmake { arguments += "-DKEPYUR_QUEST=ON" } }
         }
     }

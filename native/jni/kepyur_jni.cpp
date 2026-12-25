@@ -292,6 +292,14 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setStabilize(JNIEnv *, jclass,
   if (g_radio) g_radio->set_stabilize(on);
 }
 
+JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setNoiseFilter(JNIEnv *, jclass, jboolean on) {
+  if (g_radio) g_radio->set_noise_filter(on);
+}
+
+JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setAutoLevels(JNIEnv *, jclass, jboolean on) {
+  if (g_radio) g_radio->set_auto_levels(on);
+}
+
 JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setSharpness(JNIEnv *, jclass, jint s) {
   if (g_radio) g_radio->set_sharpness(s);
 }

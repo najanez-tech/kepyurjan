@@ -26,6 +26,12 @@ namespace kp {
 template <typename V> KP_LANE_FN inline V vmin(V a, V b) { return a < b ? a : b; }
 template <typename V> KP_LANE_FN inline V vmax(V a, V b) { return a > b ? a : b; }
 template <typename V> KP_LANE_FN inline V vabs(V a) { return vmax(a, -a); }
+// Is any of a's lanes over b's?
+template <typename V> KP_LANE_FN inline bool any_over(V a, V b) {
+  typedef int64_t Halves __attribute__((vector_size(16)));
+  const Halves h = reinterpret_cast<Halves>(a > b);
+  return (h[0] | h[1]) != 0;
+}
 // f(0), f(1) ... f(n - 1), each number a constant of its own type: for loops whose steps want it at compile time
 template <int n, typename F> KP_LANE_FN inline void each_of(F f) {
   [&]<int... I>(std::integer_sequence<int, I...>) KP_LANE_FN {

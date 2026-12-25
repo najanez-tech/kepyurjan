@@ -717,11 +717,13 @@ static void smooth_lines_stay_between_their_neighbours() {
   const int W = 64, A = 16;
   const size_t rowb = static_cast<size_t>(W) * 4;
   Deinterlacer deint;
+  const std::vector<uint8_t> all(A, 1);  // (every row drawn)
   std::vector<uint8_t> field(rowb * A), frame(rowb * 2 * A);
   const auto line = [&](int y) { return frame.data() + y * rowb; };
   // The frame smooth lines makes of the field; true when the field's own rows are in it as they are
   const auto smooth = [&](bool upper) {
-    deint.smooth(field.data(), upper, W, A, frame.data(), 0, 2 * A);
+    deint.forget();  // (from the field alone)
+    deint.smooth(field.data(), all.data(), upper, W, A, frame.data(), 0, 2 * A);
     bool kept = true;
     for (int y = upper ? 0 : 1; y < 2 * A; y += 2)
       kept &= std::equal(line(y), line(y) + rowb, field.data() + (y >> 1) * rowb);
@@ -739,7 +741,8 @@ static void smooth_lines_stay_between_their_neighbours() {
     return n;
   };
   Noise nz{0x9e3779b97f4a7c15ull};
-  for (auto &v : field) v = static_cast<uint8_t>(nz.uniform() * 256);  // texture as fine as it gets
+  for (auto &v : field) v = static_cast<uint8_t>(nz.uniform() * 256);  // texture as fine as it gets ...
+  for (size_t i = 3; i < field.size(); i += 4) field[i] = 255;         // (... in RGBX)
   for (const bool upper : {true, false}) {
     CHECK(smooth(upper));
     CHECK(outside(upper) == 0);  // (the search takes chance directions here: without the clamp, ~1400 bytes are)
@@ -748,7 +751,7 @@ static void smooth_lines_stay_between_their_neighbours() {
   // rows has it halfway between theirs, at full contrast: a diagonal, where doubled lines would make a staircase.
   for (int r = 0; r < A; r++)
     for (int x = 0; x < W; x++)
-      for (int c = 0; c < 4; c++) field[r * rowb + x * 4 + c] = x + 2 * r < 48 ? 30 : 220;
+      for (int c = 0; c < 3; c++) field[r * rowb + x * 4 + c] = x + 2 * r < 48 ? 30 : 220;
   const auto edge = [&](int y) {  // a frame line's first bright pixel
     int x = 0;
     while (x < W && line(y)[x * 4] == 30) x++;
@@ -760,9 +763,34 @@ static void smooth_lines_stay_between_their_neighbours() {
     for (int y = upper ? 1 : 2; y < 2 * A - 1; y += 2) {  // the lines made up with a row above and below
       const int e = (edge(y - 1) + edge(y + 1)) / 2;
       for (int x = 0; x < W; x++)
-        for (int c = 0; c < 4; c++) diagonal &= line(y)[x * 4 + c] == (x < e ? 30 : 220);
+        for (int c = 0; c < 3; c++) diagonal &= line(y)[x * 4 + c] == (x < e ? 30 : 220);
     }
     CHECK(diagonal);
+  }
+}
+
+// What stands still is drawn from both its fields: an OSD's letters, half of whose edges one field has and the other
+// has not, are the same in every picture.
+static void what_stands_still_is_drawn_as_sent() {
+  const int W = 64, A = 24;
+  const size_t rowb = static_cast<size_t>(W) * 4;
+  std::vector<uint8_t> sent(rowb * 2 * A, 60), field(rowb * A), frame(rowb * 2 * A);
+  for (int y = 0; y < 2 * A; y++)
+    for (int x = 0; x < W; x++) {
+      const bool lit = (y % 12 >= 3 && y % 12 < 6 && x % 16 > 3) || (x % 16 > 3 && x % 16 < 7);
+      for (int c = 0; c < 3; c++) sent[y * rowb + x * 4 + c] = lit ? 230 : 60;
+      sent[y * rowb + x * 4 + 3] = 255;
+    }
+  Deinterlacer deint;
+  const std::vector<uint8_t> all(A, 1);
+  for (int f = 0; f < 6; f++) {
+    const bool upper = f % 2 == 0;
+    for (int r = 0; r < A; r++) std::copy_n(&sent[(2 * r + !upper) * rowb], rowb, &field[r * rowb]);
+    deint.smooth(field.data(), all.data(), upper, W, A, frame.data(), 0, 2 * A);
+    int most = 0;
+    for (int y = 2; y < 2 * A - 2; y++)
+      for (int x = 2; x < W - 2; x++) most = std::max(most, std::abs(frame[y * rowb + x * 4] - sent[y * rowb + x * 4]));
+    if (f >= 4) CHECK(most <= 1);
   }
 }
 
@@ -1070,6 +1098,7 @@ int main() {
   a_new_rhythm_is_believed();
   levels_and_flywheel_together_and_apart();
   smooth_lines_stay_between_their_neighbours();
+  what_stands_still_is_drawn_as_sent();
   stripes_at_the_subcarrier_stay_brightness();
   flat_colours_come_out_as_sent();
   a_third_of_the_burst_keeps_the_colour();

@@ -38,6 +38,9 @@ object Native {
     /** Settings' Stabilize: the picture steadied from the picture alone (zoomed 15 %, no strips while on), from the
      *  next field on. */
     @JvmStatic external fun setStabilize(on: Boolean)
+    /** Settings' Noise filter and Auto levels, from the next line on. */
+    @JvmStatic external fun setNoiseFilter(on: Boolean)
+    @JvmStatic external fun setAutoLevels(on: Boolean)
     /** Settings' Sharpness: 0 (off) to 3; from the next line on. */
     @JvmStatic external fun setSharpness(s: Int)
     /** Settings' Smooth lines: the lines between a field's own are interpolated, not drawn twice; from the next line on. */

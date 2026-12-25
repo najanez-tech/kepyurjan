@@ -1,4 +1,4 @@
-# This branch: the Quest test APK (its own app, "Kepyur Teszt") on every push, as the pre-release teszt-latest.
+# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt-latest.
 # main-latest is left alone.
 name: android
 
@@ -42,15 +42,16 @@ jobs:
 
       # the toolchain (Android SDK/NDK, JDK, Gradle, CMake, mipsel binutils) comes from shell.nix
       - name: Build
-        run: nix-shell --run "cd android && gradle --no-daemon -q testQuestDebugUnitTest assembleQuestDebug"
+        run: nix-shell --run "cd android && gradle --no-daemon -q testPhoneDebugUnitTest testQuestDebugUnitTest assemblePhoneDebug assembleQuestDebug"
 
       - name: Publish the test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt-quest.apk
+          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt-telefon.apk
           short=$(git rev-parse --short HEAD)
-          echo "Quest test build at ${short}: Settings -> Video -> Sharpen and Smooth lines. Installs beside Kepyur as Kepyur Teszt." > notes.md
+          echo "Test build at ${short} (phone: kepyur-teszt-telefon.apk, Quest: kepyur-teszt-quest.apk): smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur as Kepyur Teszt." > notes.md
           gh release delete teszt-latest --yes --cleanup-tag || true
-          gh release create teszt-latest kepyur-teszt-quest.apk --prerelease --target "$GITHUB_SHA" \
+          gh release create teszt-latest kepyur-teszt-quest.apk kepyur-teszt-telefon.apk --prerelease --target "$GITHUB_SHA" \
             --title "teszt (${short})" --notes-file notes.md

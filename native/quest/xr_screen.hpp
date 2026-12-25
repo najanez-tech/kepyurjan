@@ -22,7 +22,7 @@ class XrScreen {
     ~XrScreen();   // on the thread that made it, attached to the JVM
     // OpenXR for the activity: false (logged) if it, or a surface swapchain, cannot be had.
     bool init(JavaVM* vm, jobject activity);
-    // The two layers' Surfaces (global refs; the picture's 720 x 576, the overlay's 1920 x 1440), made by init.
+    // The two layers' Surfaces (global refs; the picture's 1920 x 1080, the overlay's 1920 x 1440), made by init.
     jobject picture_surface() const;
     jobject overlay_surface() const;
     // One frame: the runtime's events, then the layers. False once the session is over (the user
@@ -30,8 +30,6 @@ class XrScreen {
     bool frame();
     // Passthrough around the picture or black, how strongly it shows (0-1, over black); from the next frame.
     void set_view(bool passthrough, float opacity);
-    // The compositor sharpens the picture's layer as it enlarges it (XR_FB_composition_layer_settings); from the next frame.
-    void set_sharpen(bool on);
     // Where the screen was left. Before the first frame.
     void set_spots(Spots s);
     // Where it has been left since: true once for each time. frame()'s thread.

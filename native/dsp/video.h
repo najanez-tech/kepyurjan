@@ -174,6 +174,9 @@ struct PictureOpts {
   // (BurstLock::noise). Edges and texture stay. Little is done to a clean signal, and nothing to a picture without
   // colour (the bursts tell the noise).
   bool noise_filter : 1 = false;
+  // Auto levels (picture_levels.h, fpvDROID's): black and white at the camera's own range, learned from the picture,
+  // under the brightness and contrast below. Off: where the standard has them.
+  bool auto_levels : 1 = false;
   // Sharpness (sharpen.h): 0 (off) to 3, the finished frame lines' fine detail across the line made stronger.
   uint8_t sharpness : 2 = 0;
   // Brightness, contrast, saturation: -100 to 100 each (what is outside counts as the nearer end), 0: the picture as it

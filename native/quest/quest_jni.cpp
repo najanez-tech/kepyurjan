@@ -24,7 +24,6 @@ quest::XrScreen* g_screen = nullptr;       // while the XR thread runs it
 bool g_view_pt = false;
 float g_view_opacity = 1;
 int g_fps = 0;
-bool g_sharpen = false;
 quest::StripIn g_strip{776, false, 0};     // room and opacity: the screen's own
 bool g_menu_open = false;
 quest::Spots g_spots;                      // where the screen was left, for the next start
@@ -58,7 +57,6 @@ void run() {
                 screen.set_strip(g_strip);
                 screen.set_menu_open(g_menu_open);
                 screen.follow_video(g_fps);
-                screen.set_sharpen(g_sharpen);
                 g_passthrough = screen.passthrough_available();
                 g_screen = &screen;
             }
@@ -133,12 +131,6 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_QuestXr_setMenuOpen(JNIEnv*, jclass, 
     std::lock_guard<std::mutex> l(g_m);
     g_menu_open = open;
     if (g_screen) g_screen->set_menu_open(open);
-}
-
-JNIEXPORT void JNICALL Java_com_kepyur_app_QuestXr_setSharpen(JNIEnv*, jclass, jboolean on) {
-    std::lock_guard<std::mutex> l(g_m);
-    g_sharpen = on;
-    if (g_screen) g_screen->set_sharpen(on);
 }
 
 JNIEXPORT void JNICALL Java_com_kepyur_app_QuestXr_followVideo(JNIEnv*, jclass, jint fps) {

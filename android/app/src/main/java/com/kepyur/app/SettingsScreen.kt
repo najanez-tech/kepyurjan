@@ -148,10 +148,12 @@ class SettingsScreen(ctx: Context, private val prefs: Prefs, version: String, pr
         val sharpSeg = Segmented(context, listOf("Off", "1", "2", "3"), prefs.sharpness, 42f) { prefs.sharpness = it; onChanged("sharpness") }
         rowLine(row("Sharpness", cpu(), "Kepyur's own: makes edges and OSD text crisper. On a weak signal it makes the noise stronger too.", null)
             .apply { addView(sharpSeg, LayoutParams(d(240f), -2).apply { marginStart = d(16f) }) })
-        if (quest) rowLine(row("Headset sharpening", null, "The headset sharpens the picture as it enlarges it. Noise is sharpened too.",
-            toggle("Headset sharpening", prefs.sharpen, "sharpen") { prefs.sharpen = it }))
-        rowLine(row("Smooth lines", cpu(), "Clean slanted edges and a steady picture instead of stair steps. Not in effect while Stabilize is on.",
+        rowLine(row("Smooth lines", cpu(), "Clean slanted edges and steady OSD text instead of stair steps and shimmer. Not in effect while Stabilize is on.",
             toggle("Smooth lines", prefs.smoothLines, "smooth_lines") { prefs.smoothLines = it }))
+        rowLine(row("Auto levels", null, "Black and white follow the camera's own range: more contrast. Brightness and contrast still apply on top.",
+            toggle("Auto levels", prefs.autoLevels, "auto_levels") { prefs.autoLevels = it }))
+        rowLine(row("Noise filter", cpu(), "Less grain and colour speckle in even areas; edges stay. Always on with Weak signal boost.",
+            toggle("Noise filter", prefs.noiseFilter, "noise_filter") { prefs.noiseFilter = it }))
         rowLine(row("Stabilize", cpu(), "Steadies a shaking picture from a wing or ground vehicle. The picture is zoomed in slightly. Turns Low latency off while on, and uses more CPU.",
             toggle("Stabilize", prefs.stabilize, "stabilize") { prefs.stabilize = it; syncStrips() }))
         rowLine(row("Weak signal boost", cpu(), "Keeps more of the picture on a weak signal: follows the signal under the noise, holds lines torn by interference, and smooths colour noise. At the very edge of range, and at 10 MS/s, the picture goes soft and without colour instead of to snow. Uses more CPU on a weak signal.",

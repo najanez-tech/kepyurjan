@@ -36,6 +36,14 @@ class Prefs(ctx: Context) {
     var stabilize: Boolean
         get() = p.getBoolean("stabilize", false)
         set(v) = p.edit().putBoolean("stabilize", v).apply()
+    /** Noise filter: colour speckle and grain taken out of the level parts of the picture */
+    var noiseFilter: Boolean
+        get() = p.getBoolean("noise_filter", true)
+        set(v) = p.edit().putBoolean("noise_filter", v).apply()
+    /** Auto levels: black and white at the camera's own range */
+    var autoLevels: Boolean
+        get() = p.getBoolean("auto_levels", true)
+        set(v) = p.edit().putBoolean("auto_levels", v).apply()
     /** Sharpness: 0 (off) to 3 */
     var sharpness: Int
         get() = p.getInt("sharpness", 0).coerceIn(0, 3)
@@ -77,10 +85,6 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putBoolean("wide", v).apply()
 
     // the quest build only
-    /** The headset's compositor sharpens the picture as it enlarges it */
-    var sharpen: Boolean
-        get() = p.getBoolean("sharpen", true)
-        set(v) = p.edit().putBoolean("sharpen", v).apply()
     /** The room shows around the picture (an older "passthrough" is left unread: only a hand can turn it off now) */
     var passthrough: Boolean
         get() = p.getBoolean("room", false)

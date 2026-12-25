@@ -98,6 +98,9 @@ public:
   void set_stabilize(bool on) { _stabilize = on; }
   // Smooth lines (PictureOpts::smooth_lines): each field's lines in their own place, those between interpolated,
   // instead of each line twice. Not while Stabilize is on.
+  // Noise filter and Auto levels (PictureOpts), from the next line on. (Weak signal boost has the noise filter on too.)
+  void set_noise_filter(bool on) { _noise_filter = on; }
+  void set_auto_levels(bool on) { _auto_levels = on; }
   // Sharpness (PictureOpts::sharpness): 0 (off) to 3.
   void set_sharpness(int s) { _sharpness = std::clamp(s, 0, 3); }
   void set_smooth_lines(bool on) { _smooth_lines = on; }
@@ -253,6 +256,7 @@ private:
   std::atomic<bool> _stop{false};
   std::atomic<bool> _strips{false};   // set_strips
   std::atomic<bool> _stabilize{false};  // set_stabilize
+  std::atomic<bool> _noise_filter{true}, _auto_levels{true};
   std::atomic<int> _sharpness{0};  // set_sharpness
   std::atomic<bool> _smooth_lines{true};  // set_smooth_lines
   std::atomic<bool> _ridge{false};      // set_ridge

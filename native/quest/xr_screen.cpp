@@ -43,10 +43,7 @@ bool ok(XrResult r, const char* what) {
 namespace pt = quest::pointer;
 pt::V3 v3(const XrVector3f& v) { return {v.x, v.y, v.z}; }
 pt::Q q4(const XrQuaternionf& q) { return {q.x, q.y, q.z, q.w}; }
-constexpr int32_t kW = 1920, kOverlayH = 1440;   // the overlay's swapchain
-// The picture's, no larger than the picture (PAL's; NTSC's 484 lines are spread over it): the compositor's sharpening
-// goes by this size, and at 1920 x 1080 it had nothing to enlarge.
-constexpr int32_t kPictureW = 720, kPictureH = 576;
+constexpr int32_t kW = 1920, kH = 1080, kOverlayH = 1440;   // the swapchains, both kW wide; a producer's own size is spread over them
 }  // namespace
 
 struct XrScreen::Impl {
@@ -75,8 +72,7 @@ struct XrScreen::Impl {
     int boundary_said = INT_MIN;   // the last answer logged
     uint64_t frames = 0, rendered = 0;
     // From other threads.
-    std::atomic<bool> view_passthrough{false}, menu_request{false}, sharpen{false};
-    bool can_sharpen = false;   // XR_FB_composition_layer_settings
+    std::atomic<bool> view_passthrough{false}, menu_request{false};
     std::atomic<float> view_opacity{1};
     std::atomic<int> video_fps{0};
     std::atomic<float> screen_ms{0};
@@ -225,9 +221,6 @@ bool XrScreen::init(JavaVM* vm, jobject activity) {
     if (perf_ext) exts.push_back(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME);
     const bool boundary_ext = has(XR_META_BOUNDARY_VISIBILITY_EXTENSION_NAME);
     if (boundary_ext) exts.push_back(XR_META_BOUNDARY_VISIBILITY_EXTENSION_NAME);
-    d.can_sharpen = has(XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME);
-    if (d.can_sharpen) exts.push_back(XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME);
-    LOG("xr: layer sharpening %s", d.can_sharpen ? "available" : "NOT available");
     LOG("xr: boundary %s", boundary_ext ? "can be hidden" : "can NOT be hidden");
     LOG("xr: hand tracking %s, passthrough %s", hand_ext ? "available" : "NOT available",
         d.passthrough_available ? "available" : "NOT available");
@@ -301,8 +294,8 @@ bool XrScreen::Impl::make_surfaces(JNIEnv* env) {
     // Meta's runtime takes only usage 0, format 0 and zero counts here; any other fails validation
     // with no word why (palianytsia's spike, 2026-10-31).
     XrSwapchainCreateInfo ci{XR_TYPE_SWAPCHAIN_CREATE_INFO};
-    const auto make = [&](XrSwapchain& chain, jobject& global, int32_t width, int32_t height) {
-        ci.width = width;
+    ci.width = kW;
+    const auto make = [&](XrSwapchain& chain, jobject& global, int32_t height) {
         ci.height = height;
         jobject surface = nullptr;
         if (!create || !ok(create(session, &ci, &chain, &surface), "surface swapchain") || !surface) return false;
@@ -311,7 +304,7 @@ bool XrScreen::Impl::make_surfaces(JNIEnv* env) {
         global = env->NewGlobalRef(surface);
         return true;
     };
-    return make(picture, picture_surface, kPictureW, kPictureH) && make(overlay, overlay_surface, kW, kOverlayH);
+    return make(picture, picture_surface, kH) && make(overlay, overlay_surface, kOverlayH);
 }
 
 void XrScreen::Impl::make_hands() {
@@ -386,8 +379,6 @@ void XrScreen::set_view(bool passthrough, float opacity) {
     d_->view_passthrough = passthrough;
     d_->view_opacity = opacity;
 }
-
-void XrScreen::set_sharpen(bool on) { d_->sharpen = on; }
 
 void XrScreen::set_spots(Spots s) { d_->hang = Hang(s); }
 
@@ -624,7 +615,7 @@ bool XrScreen::frame() {
     picture.space = d.hang.with_head() ? d.view : d.local;
     picture.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
     picture.subImage.swapchain = d.picture;
-    picture.subImage.imageRect = {{0, 0}, {kPictureW, kPictureH}};
+    picture.subImage.imageRect = {{0, 0}, {kW, kH}};
     picture.pose = pose;
     picture.size = {q.pic_w, q.pic_h};
     XrCompositionLayerQuad overlay = picture;
@@ -633,12 +624,6 @@ bool XrScreen::frame() {
     overlay.subImage.swapchain = d.overlay;
     overlay.subImage.imageRect = {{0, 0}, {kW, kOverlayH}};
     overlay.size = {q.ov_w, q.ov_h};
-    // The picture alone is sharpened (the overlay's text has the display's own detail): a chain of its own.
-    XrCompositionLayerSettingsFB filter{XR_TYPE_COMPOSITION_LAYER_SETTINGS_FB};
-    filter.layerFlags = XR_COMPOSITION_LAYER_SETTINGS_QUALITY_SHARPENING_BIT_FB;
-    XrCompositionLayerImageLayoutFB flip_sharp = flip;
-    flip_sharp.next = &filter;
-    if (d.can_sharpen && d.sharpen) picture.next = &flip_sharp;
 
     // Passthrough behind it all, running only while wanted.
     const bool want_passthrough = d.passthrough_available && d.view_passthrough;

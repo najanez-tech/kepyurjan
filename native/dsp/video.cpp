@@ -21,6 +21,7 @@
 #include "line_separator.h"
 #include "log.h"
 #include "picture_filters.h"
+#include "picture_levels.h"
 #include "carrier_track.h"
 #include "half.h"
 #include "half_demod.h"
@@ -243,11 +244,13 @@ private:
   float acq_mean = 0;       // where the signal lies, for the channel filter (channel_filter.h)
   UpsideDown flip;  // fpvDROID: while the lock is poor, is the signal plainly the other way up? (acquire.h)
   std::vector<uint8_t> fieldA, fieldB, frame;
+  std::vector<uint8_t> all_drawn;  // (Deinterlacer: a row that is held has what it had)
   // Hold torn lines (PictureOpts::hold_torn): which lines are torn and which rows are held for it (torn_lines.h),
   // and the row a held one is drawn into in place of its own (row_to_draw)
   TornLines torn;
   std::vector<uint32_t> spare_row;
   Deinterlacer deint;
+  PictureLevels pic_levels{fs};
   Sharpener sharpener;
   bool haveA = false, haveB = false;
   int cur_field = -1;
@@ -426,6 +429,8 @@ private:
     part_y = 0;
     filt.set_std(s);
     sep->set_std(s);
+    deint.forget();
+    pic_levels.set_std(s);
     stream_epoch++;
     drawer.set_std(s);
     burst.set_std(&s == &kPal);
@@ -491,6 +496,7 @@ private:
 
   // The lock is lost: the signal is acquired again.
   void restart_acquisition() {
+    deint.forget();
     if (!acquiring) losses++;
     acquiring = true;
     acq_n = 0;
@@ -596,6 +602,11 @@ private:
     // A clean signal's line that ends without an hsync is one that interference has torn. (Not where the levels have
     // jumped, the line's own being known; nor the picture's last, which may end at an equalising pulse.)
     const bool torn_line = !locked && !own && clean() && l.k < std_->window.lines - 1;
+    pic_levels.set_on(pic.auto_levels);
+    if (picture) {
+      const LevelPair lv = drawn_against(l);
+      pic_levels.line(R, l.ls, {levels.sign, lv.blank, 2.5f * (lv.blank - lv.tip)}, locked && !own, clean());
+    }
     if (comb) comb_line(l, picture, torn_line);
     else if (picture) notch_line(l, torn_line);
   }
@@ -604,7 +615,7 @@ private:
   void notch_line(LineInfo &l, bool torn_line) {
     l.colour = colour(filt.burst(R, l.ls), torn_line);
     const LevelPair lv = drawn_against(l);
-    drawer.draw(row_to_draw(l.k), R, l, DrawParams{levels.sign, lv.tip, lv.blank, filt.cdel(), pic.look()});
+    drawer.draw(row_to_draw(l.k), R, l, DrawParams{levels.sign, lv.tip, lv.blank, filt.cdel(), look()});
     row_drawn(l.k);
   }
 
@@ -617,8 +628,11 @@ private:
     if (picture) sep->refer(colour(sep->take(R, l.ls, at, levels.sign, drawn_against(l)), torn_line));
     else sep->pass(at);
     const int64_t above = l.k - sep->lag();
-    if (in_picture(above) && sep->draw(row_to_draw(above), pic.look())) row_drawn(above);
+    if (in_picture(above) && sep->draw(row_to_draw(above), look())) row_drawn(above);
   }
+
+  // The picture's brightness, contrast and saturation, over the camera's range where that is learned (Auto levels)
+  Look look() const { return pic_levels.drawn().look(pic.look()); }
 
   // Is the signal a clean one, by the last lines' sync? (fpvDROID's kLearnSnr. Without the hold its snr is not measured:
   // it counts as clean.)
@@ -672,8 +686,13 @@ private:
     if (y1 <= part_y) return;
     const bool upper = cur_field == 1;
     const uint8_t *f = (upper ? fieldB : fieldA).data();
-    if (pic.smooth_lines) deint.smooth(f, upper, W, A, frame.data(), part_y, y1);
-    else double_lines(f, W, A, frame.data(), part_y, y1);
+    if (pic.smooth_lines) {
+      all_drawn.resize(A, 1);
+      deint.smooth(f, all_drawn.data(), upper, W, A, frame.data(), part_y, y1);
+    } else {
+      deint.forget();
+      double_lines(f, W, A, frame.data(), part_y, y1);
+    }
     sharpener.lines(frame.data(), W, part_y, y1, pic.sharpness);
     const int y0 = part_y;
     part_y = y1;

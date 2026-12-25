@@ -1,4 +1,4 @@
-// kepyur: fpvDROID's (its native/dsp/line_separator.cpp, 3ecd7f4), taken as it is but for the comb over frames, the
+// kepyur: fpvDROID's (its native/dsp/line_separator.cpp, 3ecd7f4), taken as it is but for the
 // picture's black and white points, PAL's own white and the lost rows, which kepyur's decoder does not have, and the
 // picture's brightness, contrast and saturation (Look) and where PAL's burst is read (set_std), which are kepyur's.
 // fpvDROID decoder: a colour separator that works on whole lines. See line_separator.h.
@@ -14,6 +14,7 @@
 #include <complex>
 
 #include "colour_cells.h"
+#include "frame_comb.h"
 #include "lanes.h"
 #include "noise_filter.h"
 #include "pixels.h"
@@ -179,6 +180,7 @@ private:
   const FilterColour &_filter;
   bool _pal = false;
   int _lag = 1;  // rows between a line and each of the two it is combed with
+  int _rows = 0;  // a field's
   double _a0 = 0, _wsc = 0;             // picture start after the line's (samples; less kLateUs), rad a sample
   struct Entries {
     int begin = 0, end = 0;
@@ -213,6 +215,7 @@ private:
     bool col = false, calm = false, filtered = false;
   };
   Drawn _drawn;
+  FrameComb<N> _frame_comb;  // refer()
   NoiseFilter<N> _noise_filter;
   ColourCells<N> _cells;
 };
@@ -286,6 +289,8 @@ template <typename N> void Separator<N>::set_std(const VideoStd &s) {
   for (auto &a : _thirds) a.assign(static_cast<size_t>(kThreesRead + kPad), 0);
   _noise_filter.set_std(2 * kEntries, static_cast<float>(s.fsc * 1e-6));
   _cells.set_width(kPictureWidth);
+  _rows = s.window.lines;
+  _frame_comb.set((_pal ? 4 : 2) * _rows, kPictureWidth);
   for (Line &l : _line) {
     for (auto &a : l.s) a.assign(padded, 0);
     for (auto *a : {&l.qr, &l.qi}) a->assign(kEntries, 0);
@@ -310,6 +315,7 @@ template <typename N> void Separator<N>::forget() {
     l.at = Place{};
     l.have = l.col = false;
   }
+  _frame_comb.forget();
   _drawn = {};
 }
 
@@ -519,6 +525,11 @@ template <typename N> void Separator<N>::refer(const LineColour &c) {
         N::store(qr + x, q[0]);
         N::store(qi + x, q[1]);
       });
+  // Against the last line on that row of that field, or in PAL, whose detail takes two frames to turn over, the last but
+  // one: every other frame's lines are kept apart.
+  const int field = l.at.field + (_pal ? 2 * static_cast<int>(l.at.nth / 2 % 2) : 0);
+  const int at = field * _rows + static_cast<int>(l.at.k);
+  _frame_comb.line(at, qr + kPre / 2, qi + kPre / 2, l.yl.data() + kPre / 2, l.noise.power);
 }
 
 template <typename N> bool Separator<N>::draw(uint32_t *row, const Look &look) {
