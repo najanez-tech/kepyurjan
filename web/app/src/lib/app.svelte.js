@@ -47,7 +47,7 @@ export function createApp({ radio, usb, prefs, now = () => performance.now() }) 
     channels: [],
     testLine: null, statsOn: false, logTick: 0,
     narrow: false, // every stream at 10 MS/s (2+ windows); the stored rate stays as it is
-    settings: { stabilize: prefs.stabilize, ridge: prefs.ridge, analogRate: prefs.analogRate, diversity: prefs.diversity, readout: prefs.readout, readoutPos: prefs.readoutPos },
+    settings: { stabilize: prefs.stabilize, strips: prefs.strips, ridge: prefs.ridge, analogRate: prefs.analogRate, diversity: prefs.diversity, readout: prefs.readout, readoutPos: prefs.readoutPos },
     recent: prefs.recent, last: prefs.last,
     placement: null, // set by the video stage
     aspect: 4 / 3, // the picture's shape
@@ -225,6 +225,7 @@ export function createApp({ radio, usb, prefs, now = () => performance.now() }) 
       }
       await cmd(`diversity ${prefs.diversity === 'best' ? DIV_BEST : DIV_COMBINE}`);
       await cmd(`stabilize ${prefs.stabilize ? 1 : 0}`);
+      await cmd(`strips ${prefs.strips ? 1 : 0}`);
       await cmd(`ridge ${prefs.ridge ? 1 : 0}`);
       await cmd(`watchrate ${rateSel(prefs.analogRate)}`);
       if (stale()) return;
@@ -315,7 +316,7 @@ export function createApp({ radio, usb, prefs, now = () => performance.now() }) 
   async function setPref(key, v) {
     prefs[key] = v;
     app.settings[key] = prefs[key];
-    if (key === 'stabilize' || key === 'ridge') return void (await cmd(`${key} ${v ? 1 : 0}`));  // the radio takes it up in a running watch
+    if (key === 'stabilize' || key === 'strips' || key === 'ridge') return void (await cmd(`${key} ${v ? 1 : 0}`));  // the radio takes it up in a running watch
     if (key === 'diversity') await cmd(`diversity ${v === 'best' ? DIV_BEST : DIV_COMBINE}`);
     else if (key === 'analogRate') await cmd(`watchrate ${rateSel(prefs.analogRate)}`);
     else return;

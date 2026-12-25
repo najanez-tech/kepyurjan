@@ -27,11 +27,12 @@ const handle = (m) => {
   }
 };
 
-// The video: each frame (RGBA in the wasm heap, malloc'd by on_frame) drawn on the page's canvas, then freed and
-// acked with how long it took from the decoder (Radio::note_display). The heap is shared memory, which ImageData
-// cannot wrap: one copy into an ImageData kept per frame size.
-const video = { canvas: null, ctx: null, img: null, n: 0, ms: 0, since: 0 };
-function onFrame(p, w, h, ts) {
+// The video: lines [y0, y1) of a w x h picture (RGBA in the wasm heap, malloc'd by on_frame; with Low latency off all of
+// them) drawn on the page's canvas, then freed and acked with how long it took from the decoder (Radio::note_display).
+// The heap is shared memory, which ImageData cannot wrap: one copy into an ImageData kept per picture size.
+// n: pictures finished, k: draws (a picture takes several with Low latency).
+const video = { canvas: null, ctx: null, img: null, n: 0, k: 0, ms: 0, since: 0 };
+function onFrame(p, w, h, ts, y0, y1) {
   let shown = 0;
   try {
     if (video.ctx) {
@@ -40,10 +41,11 @@ function onFrame(p, w, h, ts) {
         video.canvas.height = h;
       }
       if (!video.img || video.img.width !== w || video.img.height !== h) video.img = new ImageData(w, h);
-      video.img.data.set(bulk.M.HEAPU8.subarray(p, p + w * h * 4));
-      video.ctx.putImageData(video.img, 0, 0);
+      video.img.data.set(bulk.M.HEAPU8.subarray(p, p + w * (y1 - y0) * 4), y0 * w * 4);
+      video.ctx.putImageData(video.img, 0, 0, 0, y0, w, y1 - y0);
       shown = Math.max(Date.now() - ts, 0.01);
-      video.n++;
+      if (y1 >= h) video.n++;
+      video.k++;
       video.ms += shown;
     }
   } finally {
@@ -52,8 +54,9 @@ function onFrame(p, w, h, ts) {
   }
   const now = performance.now();
   if (now - video.since > 1000) {
-    self.postMessage({ t: 'painted', n: video.n, ms: video.n ? video.ms / video.n : 0 });
+    self.postMessage({ t: 'painted', n: video.n, ms: video.k ? video.ms / video.k : 0 });
     video.n = 0;
+    video.k = 0;
     video.ms = 0;
     video.since = now;
   }

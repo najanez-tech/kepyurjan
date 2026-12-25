@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Low latency in the web version**: the picture goes to the screen in strips as it is received, as on the phone and the
+  Quest, instead of once a whole field is in (Settings → Video → Low latency, on by default; off while Stabilize is on).
+  Not yet tried with a real adapter.
 - **Walk around with the room on** (Quest): leaving the headset's boundary no longer minimizes the app while your room
   shows, however faint: get up, change the battery and come back. With the room off the boundary works as before. Tried
   on a Quest 3S.

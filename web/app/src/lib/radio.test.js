@@ -44,6 +44,7 @@ test('connect_happy_path', async () => {
   expect(s.worker.sent).toContain('diversity 1');
   expect(s.worker.sent.some((c) => c.startsWith('comb'))).toBe(false); // the comb filter is always on
   expect(s.worker.sent).toContain('stabilize 0');
+  expect(s.worker.sent).toContain('strips 1'); // Low latency: on unless turned off
   expect(s.worker.sent).toContain('ridge 0');
   expect(s.worker.sent).toContain('watchrate 2'); // Settings' Analog rate: 20 MS/s unless chosen otherwise
   expect(s.app.channels.length).toBeGreaterThan(0);
@@ -106,6 +107,15 @@ test('setting_change_rewatches', async () => {
   await s.app.setPref('diversity', 'best');
   expect(s.worker.sent).toEqual(['diversity 2', 'watch 5695000000']);
   expect(s.prefs.diversity).toBe('best');
+});
+
+test('low_latency_changes_without_a_new_watch', async () => {
+  const s = setup();
+  await s.app.connect();
+  s.worker.sent.length = 0;
+  await s.app.setPref('strips', false);
+  expect(s.worker.sent).toEqual(['strips 0']);
+  expect([s.prefs.strips, s.app.settings.strips]).toEqual([false, false]);
 });
 
 test('stabilize_changes_without_a_new_watch', async () => {

@@ -15,6 +15,7 @@
 //   channels                   text = the standard channels, [{"name":"R1","mhz":5658}, ...]
 //   diversity 0|1|2            one / combine / best, from the next watch
 //   stabilize 0|1              the picture steadied (Settings' Stabilize), from the next field
+//   strips 0|1                 Settings' Low latency (Radio::set_strips), from the next field
 //   ridge 0|1                  Settings' Weak signal boost (Radio::set_ridge), from the next bank
 //   watchrate 1|2|3|-1         analog watch at 40 / 20 / 10 MS/s or Auto, from the next watch (Settings' Analog rate)
 //   narrow 0|1                 every stream at 10 MS/s, from the next open, watch or scan; an idle stream at once
@@ -41,6 +42,7 @@
 #include "radio.h"
 #include "spectrum.h"
 #include "receiver.h"
+#include "strips.h"
 #include "usbmode.h"
 
 namespace {
@@ -72,20 +74,26 @@ void reply(const std::string &cmd, bool ok, const std::string &text) {
           jstr(text) + "}");
 }
 
-// Decoder thread. One frame in flight to the worker (it draws it on the page's OffscreenCanvas, frees it and acks);
-// the rest are skipped.
+// Decoder thread. One message in flight to the worker (it draws the lines on the page's OffscreenCanvas, frees them and
+// acks). What comes meanwhile goes with the next one (strips.h); a whole picture (Low latency off) that finds it busy
+// is replaced by the next.
 void on_frame(const kp::Frame &f) {
+  static kp::PendingLines pending;
+  // Date.now(): the same clock on every thread (performance.now() is per thread)
+  pending.add(f.width, f.height, f.y0, f.y1, emscripten_date_now());
   if (g_frame_busy.exchange(true)) {
     g_skipped++;
     return;
   }
-  const size_t px = static_cast<size_t>(f.width) * f.height;
+  const size_t px = static_cast<size_t>(f.width) * (pending.y1 - pending.y0);
   auto *p = static_cast<uint32_t *>(std::malloc(px * 4));
-  const auto *s = reinterpret_cast<const uint32_t *>(f.data);
+  const auto *s = reinterpret_cast<const uint32_t *>(f.data) + static_cast<size_t>(f.width) * pending.y0;
   for (size_t i = 0; i < px; i++) p[i] = s[i] | 0xff000000u;  // RGBX -> opaque RGBA
   g_sent++;
-  // Date.now(): the same clock on every thread (performance.now() is per thread). worker.js frees p.
-  MAIN_THREAD_ASYNC_EM_ASM({ Module.onFrame($0, $1, $2, $3); }, p, f.width, f.height, emscripten_date_now());
+  // worker.js frees p
+  MAIN_THREAD_ASYNC_EM_ASM({ Module.onFrame($0, $1, $2, $3, $4, $5); }, p, f.width, f.height, pending.since, pending.y0,
+                           pending.y1);
+  pending.sent();
 }
 
 std::string port_path(libusb_device *d) {
@@ -177,6 +185,11 @@ void run(const std::string &line) {
       int on = 0;
       if (!args(on)) return;
       g_radio->set_stabilize(on != 0);
+      reply(op, true, on ? "on" : "off");
+    } else if (op == "strips") {
+      int on = 0;
+      if (!args(on)) return;
+      g_radio->set_strips(on != 0);
       reply(op, true, on ? "on" : "off");
     } else if (op == "ridge") {
       int on = 0;

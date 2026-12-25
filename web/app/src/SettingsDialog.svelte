@@ -19,7 +19,7 @@
   // prefs are not reactive: the dialog keeps what it shows
   const s = $state(stored());
   function stored(p = shell.prefs) {
-    return { stabilize: p.stabilize, ridge: p.ridge, analogRate: p.analogRate, diversity: p.diversity, readout: p.readout, readoutPos: p.readoutPos,
+    return { stabilize: p.stabilize, strips: p.strips, ridge: p.ridge, analogRate: p.analogRate, diversity: p.diversity, readout: p.readout, readoutPos: p.readoutPos,
       layout: p.layout, startWindows: p.startWindows };
   }
 
@@ -80,6 +80,11 @@
             <div><b>Applies to all {count} windows.</b><p>Each window decodes its own video, so CPU costs add up.</p></div>
           </div>
         {/if}
+        <div class="row" style:opacity={s.stabilize ? 0.5 : 1}>
+          <div class="col"><div class="head"><b>Low latency</b><span class="tag"><Icon name="chip" size={12} />More CPU{many ? ` ×${count}` : ''}</span></div>
+            <p>Each part of the picture goes to the screen as soon as it is received, without waiting for the rest of it. A seam can show across fast motion. Off while Stabilize is on.</p></div>
+          <Toggle label="Low latency" checked={s.strips && !s.stabilize} disabled={s.stabilize} onchange={(v) => set('strips', v)} />
+        </div>
         <div class="row">
           <div class="col"><div class="head"><b>Stabilize</b><span class="tag"><Icon name="chip" size={12} />More CPU{many ? ` ×${count}` : ''}</span></div>
             <p>Steadies a shaking picture from a wing or ground vehicle. The picture is zoomed in slightly. Uses more CPU.</p></div>

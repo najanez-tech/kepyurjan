@@ -52,6 +52,9 @@ export function makePrefs(storage) {
     /** Stabilize: a shaking picture (wing, ground vehicle) steadied */
     get stabilize() { return bool('stabilize', false); },
     set stabilize(v) { write('stabilize', !!v); },
+    /** Low latency: the picture in strips as it is received (Radio::set_strips); off while Stabilize is on, the choice kept */
+    get strips() { return bool('strips', true); },
+    set strips(v) { write('strips', !!v); },
     /** Weak signal boost: more of a picture kept on a weak signal (Radio::set_ridge says how) */
     get ridge() { return bool('ridge', false); },
     set ridge(v) { write('ridge', !!v); },

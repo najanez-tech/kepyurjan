@@ -1,0 +1,57 @@
+# The test build of the web version's Low latency (strips), beside the main one: every push to teszt-savos-web is built and
+# put under preview/teszt-savos on the gh-pages branch. The page at the site's root is left as it is.
+name: teszt-savos-web
+
+on:
+  push:
+    branches: [teszt-savos-web]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: teszt-savos-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # devourer only: its own submodules are vendor driver trees the build does not use
+      - name: Submodules
+        run: |
+          git submodule update --init third_party/libusb third_party/wifi-sdr
+          git -C third_party/wifi-sdr submodule update --init external/devourer
+
+      - uses: cachix/install-nix-action@v32
+      # the Nix store between runs: the mipsel cross binutils are not in cache.nixos.org (built from source)
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
+      # emscripten's system libraries (libc, libc++ with threads, wasm exceptions, SIMD), built on first use
+      - uses: actions/cache@v6
+        with:
+          path: build/web/emcache
+          key: emcache-${{ hashFiles('shell.nix', 'web/CMakeLists.txt') }}
+      # the page's npm packages (web/app: Svelte, Vite)
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('web/app/package-lock.json') }}
+
+      # the web shell: emscripten, Node, cmake, mipsel binutils (no Android SDK/NDK)
+      - name: Build
+        run: nix-shell --arg web true --run scripts/build-web.sh
+
+      # a plain static site: no Jekyll pass on the branch
+      - run: touch build/web/site/.nojekyll
+
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: build/web/site
+          target-folder: preview/teszt-savos
+          # rebase onto what was pushed meanwhile instead of force-pushing over it
+          force: false
