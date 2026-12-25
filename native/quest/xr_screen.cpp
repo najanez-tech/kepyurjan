@@ -43,7 +43,10 @@ bool ok(XrResult r, const char* what) {
 namespace pt = quest::pointer;
 pt::V3 v3(const XrVector3f& v) { return {v.x, v.y, v.z}; }
 pt::Q q4(const XrQuaternionf& q) { return {q.x, q.y, q.z, q.w}; }
-constexpr int32_t kW = 1920, kH = 1080, kOverlayH = 1440;   // the swapchains, both kW wide; a producer's own size is spread over them
+constexpr int32_t kW = 1920, kOverlayH = 1440;   // the overlay's swapchain
+// The picture's, no larger than the picture (PAL's; NTSC's 484 lines are spread over it): the compositor's sharpening
+// goes by this size, and at 1920 x 1080 it had nothing to enlarge.
+constexpr int32_t kPictureW = 720, kPictureH = 576;
 }  // namespace
 
 struct XrScreen::Impl {
@@ -298,8 +301,8 @@ bool XrScreen::Impl::make_surfaces(JNIEnv* env) {
     // Meta's runtime takes only usage 0, format 0 and zero counts here; any other fails validation
     // with no word why (palianytsia's spike, 2026-10-31).
     XrSwapchainCreateInfo ci{XR_TYPE_SWAPCHAIN_CREATE_INFO};
-    ci.width = kW;
-    const auto make = [&](XrSwapchain& chain, jobject& global, int32_t height) {
+    const auto make = [&](XrSwapchain& chain, jobject& global, int32_t width, int32_t height) {
+        ci.width = width;
         ci.height = height;
         jobject surface = nullptr;
         if (!create || !ok(create(session, &ci, &chain, &surface), "surface swapchain") || !surface) return false;
@@ -308,7 +311,7 @@ bool XrScreen::Impl::make_surfaces(JNIEnv* env) {
         global = env->NewGlobalRef(surface);
         return true;
     };
-    return make(picture, picture_surface, kH) && make(overlay, overlay_surface, kOverlayH);
+    return make(picture, picture_surface, kPictureW, kPictureH) && make(overlay, overlay_surface, kW, kOverlayH);
 }
 
 void XrScreen::Impl::make_hands() {
@@ -621,7 +624,7 @@ bool XrScreen::frame() {
     picture.space = d.hang.with_head() ? d.view : d.local;
     picture.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
     picture.subImage.swapchain = d.picture;
-    picture.subImage.imageRect = {{0, 0}, {kW, kH}};
+    picture.subImage.imageRect = {{0, 0}, {kPictureW, kPictureH}};
     picture.pose = pose;
     picture.size = {q.pic_w, q.pic_h};
     XrCompositionLayerQuad overlay = picture;

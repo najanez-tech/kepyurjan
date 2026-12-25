@@ -36,6 +36,10 @@ class Prefs(ctx: Context) {
     var stabilize: Boolean
         get() = p.getBoolean("stabilize", false)
         set(v) = p.edit().putBoolean("stabilize", v).apply()
+    /** Sharpness: 0 (off) to 3 */
+    var sharpness: Int
+        get() = p.getInt("sharpness", 0).coerceIn(0, 3)
+        set(v) = p.edit().putInt("sharpness", v).apply()
     /** Smooth lines: the lines between a field's own interpolated, not each line twice */
     var smoothLines: Boolean
         get() = p.getBoolean("smooth_lines", true)

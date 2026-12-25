@@ -8,6 +8,7 @@
 // pipeline and the scan step.
 #pragma once
 #include <array>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -97,6 +98,8 @@ public:
   void set_stabilize(bool on) { _stabilize = on; }
   // Smooth lines (PictureOpts::smooth_lines): each field's lines in their own place, those between interpolated,
   // instead of each line twice. Not while Stabilize is on.
+  // Sharpness (PictureOpts::sharpness): 0 (off) to 3.
+  void set_sharpness(int s) { _sharpness = std::clamp(s, 0, 3); }
   void set_smooth_lines(bool on) { _smooth_lines = on; }
   // Weak signal boost. At 20 and 40 MS/s fpvDROID's three: the carrier followed ahead of the discriminator while
   // the channel filter is in (dsp/carrier_track.h), lines torn by interference held from the picture before
@@ -250,6 +253,7 @@ private:
   std::atomic<bool> _stop{false};
   std::atomic<bool> _strips{false};   // set_strips
   std::atomic<bool> _stabilize{false};  // set_stabilize
+  std::atomic<int> _sharpness{0};  // set_sharpness
   std::atomic<bool> _smooth_lines{true};  // set_smooth_lines
   std::atomic<bool> _ridge{false};      // set_ridge
   std::atomic<int8_t> _brightness{0}, _contrast{0}, _saturation{0};  // set_look

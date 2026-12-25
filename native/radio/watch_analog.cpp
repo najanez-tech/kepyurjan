@@ -195,6 +195,7 @@ void Radio::measure_snr(const Bank &b, bool half) {
 PictureOpts Radio::picture_opts(bool boost) const {
   return {.smooth_lines = _smooth_lines.load() && !_stabilize.load(),  // (the stabilizer takes fields as doubled lines)
           .strips = _strips.load() && !_stabilize.load(), .hold_torn = boost, .noise_filter = boost,
+          .sharpness = static_cast<uint8_t>(_sharpness.load() & 3),
           .brightness = _brightness.load(), .contrast = _contrast.load(), .saturation = _saturation.load()};
 }
 

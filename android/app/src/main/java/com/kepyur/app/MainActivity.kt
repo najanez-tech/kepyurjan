@@ -114,6 +114,7 @@ open class MainActivity : Activity() {
         Native.setStrips(prefs.strips)  // the native Radio lives for the whole process
         Native.setStabilize(prefs.stabilize)
         Native.setSmoothLines(prefs.smoothLines)
+        Native.setSharpness(prefs.sharpness)
         Native.setRidge(prefs.ridge)
         look()
         Native.setDiversity(diversityMode())
@@ -777,6 +778,7 @@ open class MainActivity : Activity() {
             "diversity" -> { Native.setDiversity(diversityMode()); Native.log("settings: diversity ${prefs.diversity}") }
             "strips" -> { Native.setStrips(prefs.strips); Native.log("settings: strips ${prefs.strips}") }  // (from the next field or frame)
             "analog_rate" -> { Native.setWatchRate(rateSel(prefs.analogRate)); Native.log("settings: analog rate ${prefs.analogRate}") }
+            "sharpness" -> { Native.setSharpness(prefs.sharpness); Native.log("settings: sharpness ${prefs.sharpness}") }
             "smooth_lines" -> { Native.setSmoothLines(prefs.smoothLines); Native.log("settings: smooth lines ${prefs.smoothLines}") }
             "ridge" -> { Native.setRidge(prefs.ridge); Native.log("settings: weak signal boost ${prefs.ridge}") }
             "stabilize" -> { Native.setStabilize(prefs.stabilize); Native.log("settings: stabilize ${prefs.stabilize}") }  // (from the next field)

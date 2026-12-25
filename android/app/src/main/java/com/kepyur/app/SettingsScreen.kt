@@ -145,8 +145,11 @@ class SettingsScreen(ctx: Context, private val prefs: Prefs, version: String, pr
         }
         syncStrips()
         rowLine(stripsRow)
-        if (quest) rowLine(row("Sharpen", null, "The headset sharpens the picture as it enlarges it. Noise is sharpened too.",
-            toggle("Sharpen", prefs.sharpen, "sharpen") { prefs.sharpen = it }))
+        val sharpSeg = Segmented(context, listOf("Off", "1", "2", "3"), prefs.sharpness, 42f) { prefs.sharpness = it; onChanged("sharpness") }
+        rowLine(row("Sharpness", cpu(), "Kepyur's own: makes edges and OSD text crisper. On a weak signal it makes the noise stronger too.", null)
+            .apply { addView(sharpSeg, LayoutParams(d(240f), -2).apply { marginStart = d(16f) }) })
+        if (quest) rowLine(row("Headset sharpening", null, "The headset sharpens the picture as it enlarges it. Noise is sharpened too.",
+            toggle("Headset sharpening", prefs.sharpen, "sharpen") { prefs.sharpen = it }))
         rowLine(row("Smooth lines", cpu(), "Clean slanted edges and a steady picture instead of stair steps. Not in effect while Stabilize is on.",
             toggle("Smooth lines", prefs.smoothLines, "smooth_lines") { prefs.smoothLines = it }))
         rowLine(row("Stabilize", cpu(), "Steadies a shaking picture from a wing or ground vehicle. The picture is zoomed in slightly. Turns Low latency off while on, and uses more CPU.",

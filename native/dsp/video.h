@@ -174,6 +174,8 @@ struct PictureOpts {
   // (BurstLock::noise). Edges and texture stay. Little is done to a clean signal, and nothing to a picture without
   // colour (the bursts tell the noise).
   bool noise_filter : 1 = false;
+  // Sharpness (sharpen.h): 0 (off) to 3, the finished frame lines' fine detail across the line made stronger.
+  uint8_t sharpness : 2 = 0;
   // Brightness, contrast, saturation: -100 to 100 each (what is outside counts as the nearer end), 0: the picture as it
   // was sent. Brightness moves it up or down, by half of black to white at the ends. Contrast is the picture times 0
   // to 2, about black, which stays where it is; the colour with it, so that it looks no more or less coloured.

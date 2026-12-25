@@ -26,6 +26,7 @@
 #include "half_demod.h"
 #include "ridge.h"
 #include "seam.h"
+#include "sharpen.h"
 #include "stuck_lock.h"
 #include "rings.h"
 #include "sync_levels.h"
@@ -247,6 +248,7 @@ private:
   TornLines torn;
   std::vector<uint32_t> spare_row;
   Deinterlacer deint;
+  Sharpener sharpener;
   bool haveA = false, haveB = false;
   int cur_field = -1;
   int64_t field_line0 = 0;
@@ -672,6 +674,7 @@ private:
     const uint8_t *f = (upper ? fieldB : fieldA).data();
     if (pic.smooth_lines) deint.smooth(f, upper, W, A, frame.data(), part_y, y1);
     else double_lines(f, W, A, frame.data(), part_y, y1);
+    sharpener.lines(frame.data(), W, part_y, y1, pic.sharpness);
     const int y0 = part_y;
     part_y = y1;
     emit_frame(y0, y1, times_of(y0, y1));

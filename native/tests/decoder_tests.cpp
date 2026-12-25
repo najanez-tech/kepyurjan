@@ -173,10 +173,11 @@ static void strips_add_up_to_the_frames() {
     // a field's lines, kStripRows to a strip (a strip may wait a line for smooth lines): 8 for NTSC's 242, 9 for
     // PAL's 288
     const int strips = (tv->std.window.lines + kStripRows - 1) / kStripRows;
-    for (int combo = 0; combo < 4; combo++) {
+    for (int combo = 0; combo < 8; combo++) {
       PictureOpts p;
       p.smooth_lines = combo & 1;
       p.comb = combo & 2;
+      p.sharpness = combo & 4 ? 2 : 0;
       const std::vector<Picture> plain = frames_of(s, p);
       p.strips = true;
       int per_frame = 0;

@@ -69,7 +69,7 @@ android {
         create("quest") {
             dimension = "device"
             applicationIdSuffix = ".teszt"   // this branch: installs beside the main build
-            versionNameSuffix = "-teszt1"
+            versionNameSuffix = "-teszt2"
             externalNativeBuild { cmake { arguments += "-DKEPYUR_QUEST=ON" } }
         }
     }
