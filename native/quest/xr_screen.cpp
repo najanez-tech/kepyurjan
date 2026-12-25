@@ -72,7 +72,8 @@ struct XrScreen::Impl {
     int boundary_said = INT_MIN;   // the last answer logged
     uint64_t frames = 0, rendered = 0;
     // From other threads.
-    std::atomic<bool> view_passthrough{false}, menu_request{false};
+    std::atomic<bool> view_passthrough{false}, menu_request{false}, sharpen{false};
+    bool can_sharpen = false;   // XR_FB_composition_layer_settings
     std::atomic<float> view_opacity{1};
     std::atomic<int> video_fps{0};
     std::atomic<float> screen_ms{0};
@@ -221,6 +222,9 @@ bool XrScreen::init(JavaVM* vm, jobject activity) {
     if (perf_ext) exts.push_back(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME);
     const bool boundary_ext = has(XR_META_BOUNDARY_VISIBILITY_EXTENSION_NAME);
     if (boundary_ext) exts.push_back(XR_META_BOUNDARY_VISIBILITY_EXTENSION_NAME);
+    d.can_sharpen = has(XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME);
+    if (d.can_sharpen) exts.push_back(XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME);
+    LOG("xr: layer sharpening %s", d.can_sharpen ? "available" : "NOT available");
     LOG("xr: boundary %s", boundary_ext ? "can be hidden" : "can NOT be hidden");
     LOG("xr: hand tracking %s, passthrough %s", hand_ext ? "available" : "NOT available",
         d.passthrough_available ? "available" : "NOT available");
@@ -379,6 +383,8 @@ void XrScreen::set_view(bool passthrough, float opacity) {
     d_->view_passthrough = passthrough;
     d_->view_opacity = opacity;
 }
+
+void XrScreen::set_sharpen(bool on) { d_->sharpen = on; }
 
 void XrScreen::set_spots(Spots s) { d_->hang = Hang(s); }
 
@@ -624,6 +630,12 @@ bool XrScreen::frame() {
     overlay.subImage.swapchain = d.overlay;
     overlay.subImage.imageRect = {{0, 0}, {kW, kOverlayH}};
     overlay.size = {q.ov_w, q.ov_h};
+    // The picture alone is sharpened (the overlay's text has the display's own detail): a chain of its own.
+    XrCompositionLayerSettingsFB filter{XR_TYPE_COMPOSITION_LAYER_SETTINGS_FB};
+    filter.layerFlags = XR_COMPOSITION_LAYER_SETTINGS_QUALITY_SHARPENING_BIT_FB;
+    XrCompositionLayerImageLayoutFB flip_sharp = flip;
+    flip_sharp.next = &filter;
+    if (d.can_sharpen && d.sharpen) picture.next = &flip_sharp;
 
     // Passthrough behind it all, running only while wanted.
     const bool want_passthrough = d.passthrough_available && d.view_passthrough;

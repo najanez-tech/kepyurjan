@@ -1,17 +1,17 @@
-# Build the phone and Quest debug APKs on every push to main and publish them as the rolling "main" pre-release
-# (tag main-latest, replaced each time). Versioned releases: release.yml.
+# This branch: the Quest test APK (its own app, "Kepyur Teszt") on every push, as the pre-release teszt-latest.
+# main-latest is left alone.
 name: android
 
 on:
   push:
-    branches: [main]
+    branches: [teszt-elesites]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: main-apk
+  group: teszt-apk
   cancel-in-progress: true
 
 jobs:
@@ -42,22 +42,15 @@ jobs:
 
       # the toolchain (Android SDK/NDK, JDK, Gradle, CMake, mipsel binutils) comes from shell.nix
       - name: Build
-        run: nix-shell --run "cd android && gradle --no-daemon -q assemblePhoneDebug assembleQuestDebug"
+        run: nix-shell --run "cd android && gradle --no-daemon -q testQuestDebugUnitTest assembleQuestDebug"
 
-      - name: Publish the main release
+      - name: Publish the test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-main.apk
-          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-main-quest.apk
+          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt-quest.apk
           short=$(git rev-parse --short HEAD)
-          {
-            echo "Debug APKs built from \`main\` at ${short}:"
-            echo
-            git log -1 --format='%s'
-            echo
-            echo "Rolling build, replaced on every push to main. Install: \`adb install -r kepyur-main.apk\` (phone) or \`kepyur-main-quest.apk\` (Quest)."
-          } > notes.md
-          gh release delete main-latest --yes --cleanup-tag || true
-          gh release create main-latest kepyur-main.apk kepyur-main-quest.apk --prerelease --target "$GITHUB_SHA" \
-            --title "main (${short})" --notes-file notes.md
+          echo "Quest test build at ${short}: Settings -> Video -> Sharpen and Smooth lines. Installs beside Kepyur as Kepyur Teszt." > notes.md
+          gh release delete teszt-latest --yes --cleanup-tag || true
+          gh release create teszt-latest kepyur-teszt-quest.apk --prerelease --target "$GITHUB_SHA" \
+            --title "teszt (${short})" --notes-file notes.md

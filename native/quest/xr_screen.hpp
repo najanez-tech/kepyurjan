@@ -30,6 +30,8 @@ class XrScreen {
     bool frame();
     // Passthrough around the picture or black, how strongly it shows (0-1, over black); from the next frame.
     void set_view(bool passthrough, float opacity);
+    // The compositor sharpens the picture's layer as it enlarges it (XR_FB_composition_layer_settings); from the next frame.
+    void set_sharpen(bool on);
     // Where the screen was left. Before the first frame.
     void set_spots(Spots s);
     // Where it has been left since: true once for each time. frame()'s thread.

@@ -292,6 +292,10 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setStabilize(JNIEnv *, jclass,
   if (g_radio) g_radio->set_stabilize(on);
 }
 
+JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setSmoothLines(JNIEnv *, jclass, jboolean on) {
+  if (g_radio) g_radio->set_smooth_lines(on);
+}
+
 JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setRidge(JNIEnv *, jclass, jboolean on) {
   if (g_radio) g_radio->set_ridge(on);
 }

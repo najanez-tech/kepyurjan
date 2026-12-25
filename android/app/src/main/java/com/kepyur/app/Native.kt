@@ -38,6 +38,8 @@ object Native {
     /** Settings' Stabilize: the picture steadied from the picture alone (zoomed 15 %, no strips while on), from the
      *  next field on. */
     @JvmStatic external fun setStabilize(on: Boolean)
+    /** Settings' Smooth lines: the lines between a field's own are interpolated, not drawn twice; from the next line on. */
+    @JvmStatic external fun setSmoothLines(on: Boolean)
     /** Settings' Weak signal boost: at 20 and 40 MS/s the carrier followed, torn lines held and the noise filter;
      *  under where that has a picture, and at 10 MS/s, a picture without colour or fine detail where there was snow
      *  (Radio::set_ridge). The decoder starts again when it changes. */

@@ -95,6 +95,9 @@ public:
   // (dsp/stabilize.h), from the next field on. It needs whole fields: no strips while it is on, so the latency's
   // `field` stage is a whole field's again, and `decode` grows by the stabilizer's time.
   void set_stabilize(bool on) { _stabilize = on; }
+  // Smooth lines (PictureOpts::smooth_lines): each field's lines in their own place, those between interpolated,
+  // instead of each line twice. Not while Stabilize is on.
+  void set_smooth_lines(bool on) { _smooth_lines = on; }
   // Weak signal boost. At 20 and 40 MS/s fpvDROID's three: the carrier followed ahead of the discriminator while
   // the channel filter is in (dsp/carrier_track.h), lines torn by interference held from the picture before
   // (dsp/torn_lines.h), and the noise filter (dsp/noise_filter.h); and under where the follower has a picture the
@@ -247,6 +250,7 @@ private:
   std::atomic<bool> _stop{false};
   std::atomic<bool> _strips{false};   // set_strips
   std::atomic<bool> _stabilize{false};  // set_stabilize
+  std::atomic<bool> _smooth_lines{true};  // set_smooth_lines
   std::atomic<bool> _ridge{false};      // set_ridge
   std::atomic<int8_t> _brightness{0}, _contrast{0}, _saturation{0};  // set_look
   PictureOpts picture_opts(bool boost) const;  // the switches as they are set now; boost: Weak signal boost

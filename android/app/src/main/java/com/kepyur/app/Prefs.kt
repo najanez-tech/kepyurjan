@@ -36,6 +36,10 @@ class Prefs(ctx: Context) {
     var stabilize: Boolean
         get() = p.getBoolean("stabilize", false)
         set(v) = p.edit().putBoolean("stabilize", v).apply()
+    /** Smooth lines: the lines between a field's own interpolated, not each line twice */
+    var smoothLines: Boolean
+        get() = p.getBoolean("smooth_lines", true)
+        set(v) = p.edit().putBoolean("smooth_lines", v).apply()
     /** Weak signal boost: more of a picture kept on a weak signal (Radio::set_ridge says how) */
     var ridge: Boolean
         get() = p.getBoolean("ridge", false)
@@ -69,6 +73,10 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putBoolean("wide", v).apply()
 
     // the quest build only
+    /** The headset's compositor sharpens the picture as it enlarges it */
+    var sharpen: Boolean
+        get() = p.getBoolean("sharpen", true)
+        set(v) = p.edit().putBoolean("sharpen", v).apply()
     /** The room shows around the picture (an older "passthrough" is left unread: only a hand can turn it off now) */
     var passthrough: Boolean
         get() = p.getBoolean("room", false)

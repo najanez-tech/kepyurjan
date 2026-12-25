@@ -145,6 +145,10 @@ class SettingsScreen(ctx: Context, private val prefs: Prefs, version: String, pr
         }
         syncStrips()
         rowLine(stripsRow)
+        if (quest) rowLine(row("Sharpen", null, "The headset sharpens the picture as it enlarges it. Noise is sharpened too.",
+            toggle("Sharpen", prefs.sharpen, "sharpen") { prefs.sharpen = it }))
+        rowLine(row("Smooth lines", cpu(), "Clean slanted edges and a steady picture instead of stair steps. Not in effect while Stabilize is on.",
+            toggle("Smooth lines", prefs.smoothLines, "smooth_lines") { prefs.smoothLines = it }))
         rowLine(row("Stabilize", cpu(), "Steadies a shaking picture from a wing or ground vehicle. The picture is zoomed in slightly. Turns Low latency off while on, and uses more CPU.",
             toggle("Stabilize", prefs.stabilize, "stabilize") { prefs.stabilize = it; syncStrips() }))
         rowLine(row("Weak signal boost", cpu(), "Keeps more of the picture on a weak signal: follows the signal under the noise, holds lines torn by interference, and smooths colour noise. At the very edge of range, and at 10 MS/s, the picture goes soft and without colour instead of to snow. Uses more CPU on a weak signal.",

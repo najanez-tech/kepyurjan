@@ -193,7 +193,8 @@ void Radio::measure_snr(const Bank &b, bool half) {
 
 // (Weak signal boost: with it, Hold torn lines and the noise filter)
 PictureOpts Radio::picture_opts(bool boost) const {
-  return {.smooth_lines = true, .strips = _strips.load() && !_stabilize.load(), .hold_torn = boost, .noise_filter = boost,
+  return {.smooth_lines = _smooth_lines.load() && !_stabilize.load(),  // (the stabilizer takes fields as doubled lines)
+          .strips = _strips.load() && !_stabilize.load(), .hold_torn = boost, .noise_filter = boost,
           .brightness = _brightness.load(), .contrast = _contrast.load(), .saturation = _saturation.load()};
 }
 

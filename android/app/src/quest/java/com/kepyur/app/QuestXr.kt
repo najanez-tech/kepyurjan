@@ -14,6 +14,8 @@ object QuestXr {
      *  then the sliders (LOOK), and whether the picture is 16:9 */
     @JvmStatic external fun setStrip(y: Float, l: Float, t: Float, r: Float, b: Float, video: Boolean,
                                    brightness: Int, contrast: Int, saturation: Int, wide: Boolean)
+    /** The headset's compositor sharpens the picture (not the HUD); nothing where it cannot. */
+    @JvmStatic external fun setSharpen(on: Boolean)
     /** While the menu window is open the hands are Horizon's: the scene neither draws nor follows them. */
     @JvmStatic external fun setMenuOpen(open: Boolean)
     /** The camera's rate (0: not known): the headset's refresh follows it. */

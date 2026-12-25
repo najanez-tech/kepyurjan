@@ -54,6 +54,7 @@ class QuestActivity : MainActivity() {
         super.onCreate(savedInstanceState)
         basePanel = panel
         xrView()
+        QuestXr.setSharpen(prefs.sharpen)
         prefs.screenSpots.let { QuestXr.start(this, it.follow, it.at.toFloatArray()) }
     }
 
@@ -125,6 +126,7 @@ class QuestActivity : MainActivity() {
 
     override fun settingChanged(key: String) {
         super.settingChanged(key)
+        if (key == "sharpen") { QuestXr.setSharpen(prefs.sharpen); Native.log("settings: sharpen ${prefs.sharpen}") }
         if (key == "passthrough" || key == "passthrough_opacity") xrView()
         strip()
         drawHud()
