@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.2.0 — 2026-12-26
+
 - **See who is on a channel before you pick it** (phone, Quest and web): each channel the scan finds shows a picture from
   its camera, a new one on every pass, dimmed when it is old. Tried on recordings, not live.
 - **Low band scans the low band only** (phone, Quest and web): it used to add it to the main one. Off, the scan takes the
