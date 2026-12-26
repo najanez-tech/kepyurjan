@@ -48,10 +48,10 @@ class Prefs(ctx: Context) {
     var sharpness: Int
         get() = p.getInt("sharpness", 0).coerceIn(0, 3)
         set(v) = p.edit().putInt("sharpness", v).apply()
-    /** How many switches to USB 3 in a row the adapter has not come back from (Native.usb3Switch goes by it) */
-    var usb3Lost: Int
-        get() = p.getInt("usb3_lost", 0)
-        set(v) = p.edit().putInt("usb3_lost", v).apply()
+    /** How the switches to USB 3 went (Usb3Tries) */
+    var usb3Tries: String
+        get() = p.getString("usb3_tries", null) ?: ""
+        set(v) = p.edit().putString("usb3_tries", v).apply()
     /** Picture size: 0 (720 wide, as decoded), 1 (1440 wide), 2 (1440 wide and twice as high) */
     var pictureSize: Int
         get() = p.getInt("picture_size", 0).coerceIn(0, 2)

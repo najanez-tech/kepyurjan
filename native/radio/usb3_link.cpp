@@ -3,6 +3,7 @@
 
 #include <libusb.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <exception>
@@ -53,7 +54,7 @@ void phy_setup(wsdr::Reg &r, const char *at) {
   }
 }
 
-std::string switch_over(libusb_device_handle *h, int attempt) {
+std::string switch_over(libusb_device_handle *h, int delay) {
   libusb_set_auto_detach_kernel_driver(h, 1);
   if (const int rc = libusb_claim_interface(h, 0); rc != 0) return std::string("failed: claim: ") + libusb_error_name(rc);
   struct Release {
@@ -72,8 +73,7 @@ std::string switch_over(libusb_device_handle *h, int attempt) {
     if (!(pad & (kModeMask | kTransition))) return "unsupported";
     if ((pad & kModeMask) == kModeU3) return "already_tried";
     phy_setup(r, "at USB 2");
-    // How long the chip is off the bus: 4 as rtw88 has it, 15 as rtw89 has it for the chips after this one
-    const uint8_t off = attempt % 2 ? 15 : 4;
+    const uint8_t off = static_cast<uint8_t>(std::clamp(delay, 1, 255));
     r.w8(kSwMdio3, static_cast<uint8_t>(r.r8(kSwMdio3) & ~1u));
     pad = (pad & ~kModeMask) | kModeU3 | kRsmEn;
     r.w32(kPadCtrl2, pad);
@@ -81,7 +81,7 @@ std::string switch_over(libusb_device_handle *h, int attempt) {
     r.w16(kSysPwCtrl, static_cast<uint16_t>(r.r16(kSysPwCtrl) | 1u << 9));
     ms(1);
     pad = r.r32(kPadCtrl2);
-    KP_LOGI("usb3 link: switching, attempt %d, off the bus for %d, pad %08x", attempt + 1, off, pad);
+    KP_LOGI("usb3 link: switching with delay %d, pad %08x", off, pad);
   } catch (const std::exception &e) {
     return std::string("failed: ") + e.what();
   }
@@ -95,7 +95,7 @@ std::string switch_over(libusb_device_handle *h, int attempt) {
 
 }  // namespace
 
-std::string usb3_link(int fd, int attempt) {
+std::string usb3_link(int fd, int delay) {
 #ifdef __ANDROID__
   libusb_set_option(nullptr, LIBUSB_OPTION_NO_DEVICE_DISCOVERY);  // (process-wide: as wifi-sdr's Session::open)
 #endif
@@ -109,7 +109,7 @@ std::string usb3_link(int fd, int attempt) {
   libusb_device_descriptor dd{};
   if (libusb_get_device_descriptor(libusb_get_device(h), &dd) != 0 || wsdr::realtek_pid(dd.idVendor, dd.idProduct) != wsdr::kPid8812bu)
     return "unsupported";
-  return switch_over(h, attempt);
+  return switch_over(h, delay);
 }
 
 }  // namespace kp

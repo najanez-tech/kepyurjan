@@ -239,8 +239,8 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_init(JNIEnv *env, jclass, jstr
   KP_LOGI("kepyur native ready, %s", day);
 }
 
-JNIEXPORT jstring JNICALL Java_com_kepyur_app_Native_usb3Switch(JNIEnv *env, jclass, jint fd, jint attempt) {
-  const std::string out = usb3_link(fd, attempt);
+JNIEXPORT jstring JNICALL Java_com_kepyur_app_Native_usb3Switch(JNIEnv *env, jclass, jint fd, jint delay) {
+  const std::string out = usb3_link(fd, delay);
   KP_LOGI("usb3 switch: %s", out.c_str());
   return env->NewStringUTF(out.c_str());
 }

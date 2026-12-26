@@ -12,7 +12,9 @@ namespace kp {
 
 // On an open usbfs fd (Android's UsbDeviceConnection). "requested": the adapter is leaving the bus, wait for the new one.
 // "not_needed": at USB 3 already. Or as wsdr::usb3_switch_name has it, and why. What was found and set goes to the log.
-// attempt: how many switches before this one did not come back. Every second one has the chip stay off the bus for longer.
-std::string usb3_link(int fd, int attempt);
+// delay: how long the chip stays off the bus, 1 to 255, about 40 ms each (REG_PAD_CTRL2's second byte: 4 in rtw88).
+// (MEASURED on the owner's Quest 3: the PHY's value is gone again when the chip is back at USB 3, so it cannot help the link
+// to come up; it is set for the link once up, as rtw88 has it.)
+std::string usb3_link(int fd, int delay);
 
 }  // namespace kp

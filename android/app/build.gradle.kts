@@ -68,12 +68,12 @@ android {
         create("phone") {
             dimension = "device"
             applicationIdSuffix = ".teszt7"  // this branch: installs beside the main build
-            versionNameSuffix = "-teszt8"
+            versionNameSuffix = "-teszt9"
         }
         create("quest") {
             dimension = "device"
             applicationIdSuffix = ".teszt7"  // this branch: installs beside the main build
-            versionNameSuffix = "-teszt8"
+            versionNameSuffix = "-teszt9"
             externalNativeBuild { cmake { arguments += "-DKEPYUR_QUEST=ON" } }
         }
     }

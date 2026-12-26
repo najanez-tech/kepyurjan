@@ -1,4 +1,4 @@
-# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt8-latest.
+# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt9-latest.
 # main-latest is left alone.
 name: android
 
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: teszt8-apk
+  group: teszt9-apk
   cancel-in-progress: true
 
 jobs:
@@ -56,10 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt8-quest.apk
-          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt8-telefon.apk
+          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt9-quest.apk
+          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt9-telefon.apk
           short=$(git rev-parse --short HEAD)
-          echo "Test build at ${short} (phone: kepyur-teszt8-telefon.apk, Quest: kepyur-teszt8-quest.apk): kepyur v0.2.0 merged; the USB 3 link set up as the Linux driver does. Picture size switch (720, 1440, HD). Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 8; installs over Teszt 7." > notes.md
-          gh release delete teszt8-latest --yes --cleanup-tag || true
-          gh release create teszt8-latest kepyur-teszt8-quest.apk kepyur-teszt8-telefon.apk --prerelease --target "$GITHUB_SHA" \
-            --title "teszt8 (${short})" --notes-file notes.md
+          echo "Test build at ${short} (phone: kepyur-teszt9-telefon.apk, Quest: kepyur-teszt9-quest.apk): kepyur v0.2.0 merged; the USB 3 switch tries several delays and keeps the best. Picture size switch (720, 1440, HD). Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 9; installs over Teszt 7 and 8." > notes.md
+          gh release delete teszt9-latest --yes --cleanup-tag || true
+          gh release create teszt9-latest kepyur-teszt9-quest.apk kepyur-teszt9-telefon.apk --prerelease --target "$GITHUB_SHA" \
+            --title "teszt9 (${short})" --notes-file notes.md

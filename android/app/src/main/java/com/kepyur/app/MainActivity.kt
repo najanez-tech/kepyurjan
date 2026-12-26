@@ -304,7 +304,8 @@ open class MainActivity : Activity() {
         Native.log("adapter ${d.deviceName} ${"%04x:%04x".format(d.vendorId, d.productId)} fd=$fd")
         setState(AppState.OPENING)
         worker.execute {
-            val sw = Native.usb3Switch(fd, prefs.usb3Lost)
+            val delay = Usb3Tries(prefs.usb3Tries).next()
+            val sw = Native.usb3Switch(fd, delay)
             if (sw.startsWith("requested")) {
                 // the adapter drops off the bus and comes back as SuperSpeed: a new device, a new permission
                 ui.post {
@@ -312,14 +313,13 @@ open class MainActivity : Activity() {
                     c.close(); conn = null
                     setState(AppState.SWITCHING)
                     ui.removeCallbacks(switchTimeout)
-                    ui.postDelayed(switchTimeout, 4000)
+                    switched(false)  // (one still waited for: replugged before its time was up)
+                    switchDelay = delay
+                    ui.postDelayed(switchTimeout, Usb3Tries.waitMs(delay))
                 }
                 return@execute
             }
-            if (sw.startsWith("not_needed") && prefs.usb3Lost > 0) {
-                Native.log("usb3 link: up, after ${prefs.usb3Lost} that did not come back")
-                prefs.usb3Lost = 0
-            }
+            if (sw.startsWith("not_needed")) ui.post { switched(true) }
             val err = Native.open(fd)
             ui.post {
                 expectReenumerate = false
@@ -345,10 +345,20 @@ open class MainActivity : Activity() {
         if (state != AppState.SWITCHING) return@Runnable
         if (usb.deviceList.values.any { ours(it) }) { connect(); return@Runnable }
         expectReenumerate = false
-        prefs.usb3Lost++
-        Native.log("usb3 link: switch ${prefs.usb3Lost} in a row that did not come back")
+        switched(false)
         fail("The adapter is stuck", "Unplug the adapter, wait 3 seconds, then plug it back in. It can take a few tries.",
             "It did not come back after the switch to USB 3")
+    }
+
+    // The switch that was asked for last, by its delay (Usb3Tries), until it is known how it went; 0: none
+    private var switchDelay = 0
+
+    private fun switched(back: Boolean) {
+        if (switchDelay == 0) return
+        val t = Usb3Tries(prefs.usb3Tries).apply { came(switchDelay, back) }
+        prefs.usb3Tries = t.toString()
+        Native.log("usb3 link: with delay $switchDelay it ${if (back) "came back" else "did not come back"}; so far $t")
+        switchDelay = 0
     }
 
     private fun startWork() {
