@@ -304,7 +304,7 @@ open class MainActivity : Activity() {
         Native.log("adapter ${d.deviceName} ${"%04x:%04x".format(d.vendorId, d.productId)} fd=$fd")
         setState(AppState.OPENING)
         worker.execute {
-            val sw = Native.usb3Switch(fd)
+            val sw = Native.usb3Switch(fd, prefs.usb3Lost)
             if (sw.startsWith("requested")) {
                 // the adapter drops off the bus and comes back as SuperSpeed: a new device, a new permission
                 ui.post {
@@ -315,6 +315,10 @@ open class MainActivity : Activity() {
                     ui.postDelayed(switchTimeout, 4000)
                 }
                 return@execute
+            }
+            if (sw.startsWith("not_needed") && prefs.usb3Lost > 0) {
+                Native.log("usb3 link: up, after ${prefs.usb3Lost} that did not come back")
+                prefs.usb3Lost = 0
             }
             val err = Native.open(fd)
             ui.post {
@@ -341,6 +345,8 @@ open class MainActivity : Activity() {
         if (state != AppState.SWITCHING) return@Runnable
         if (usb.deviceList.values.any { ours(it) }) { connect(); return@Runnable }
         expectReenumerate = false
+        prefs.usb3Lost++
+        Native.log("usb3 link: switch ${prefs.usb3Lost} in a row that did not come back")
         fail("The adapter is stuck", "Unplug the adapter, wait 3 seconds, then plug it back in. It can take a few tries.",
             "It did not come back after the switch to USB 3")
     }

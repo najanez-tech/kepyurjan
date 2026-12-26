@@ -23,7 +23,7 @@
 #include "pending_picture.h"
 #include "quest/refresh_rate.hpp"
 #include "radio.h"
-#include "usbmode.h"
+#include "usb3_link.h"
 
 using namespace kp;
 
@@ -239,11 +239,8 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_init(JNIEnv *env, jclass, jstr
   KP_LOGI("kepyur native ready, %s", day);
 }
 
-JNIEXPORT jstring JNICALL Java_com_kepyur_app_Native_usb3Switch(JNIEnv *env, jclass, jint fd) {
-  std::string detail;
-  const auto r = wsdr::request_usb3_fd(fd, &detail);
-  std::string out = wsdr::usb3_switch_name(r);
-  if (!detail.empty()) out += ": " + detail;
+JNIEXPORT jstring JNICALL Java_com_kepyur_app_Native_usb3Switch(JNIEnv *env, jclass, jint fd, jint attempt) {
+  const std::string out = usb3_link(fd, attempt);
   KP_LOGI("usb3 switch: %s", out.c_str());
   return env->NewStringUTF(out.c_str());
 }

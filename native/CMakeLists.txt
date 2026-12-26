@@ -20,7 +20,7 @@ if(ANDROID)
 endif()
 
 # ---- radio ----
-set(KEPYUR_RADIO_SOURCES radio/radio.cpp radio/watch_analog.cpp radio/rules.cpp radio/analog_gain.cpp radio/blind_spot_repair.cpp)
+set(KEPYUR_RADIO_SOURCES radio/radio.cpp radio/watch_analog.cpp radio/rules.cpp radio/analog_gain.cpp radio/blind_spot_repair.cpp radio/usb3_link.cpp)
 if(KEPYUR_RADIO)
   if(ANDROID)
     include(cmake/libusb_android.cmake)  # libusb from source + a pkg-config file devourer can find

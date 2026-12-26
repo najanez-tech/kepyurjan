@@ -8,7 +8,7 @@ object Native {
 
     @JvmStatic external fun init(logPath: String)
     /** USB 2 -> 3 switch on this fd: "requested" means the adapter is re-enumerating now. */
-    @JvmStatic external fun usb3Switch(fd: Int): String
+    @JvmStatic external fun usb3Switch(fd: Int, attempt: Int): String
     /** Blocking (~5 s). Returns "" on success, else a message. */
     @JvmStatic external fun open(fd: Int): String
     @JvmStatic external fun close()
