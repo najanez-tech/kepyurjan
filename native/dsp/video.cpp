@@ -14,6 +14,7 @@
 #include "burst_lock.h"
 #include "channel_filter.h"
 #include "deinterlace.h"
+#include "detail_meter.h"
 #include "field_rhythm.h"
 #include "filter_colour.h"
 #include "line_draw.h"
@@ -252,6 +253,7 @@ private:
   Deinterlacer deint;
   PictureLevels pic_levels{fs};
   Sharpener sharpener;
+  DetailMeter meter;  // (test build 5: for the log)
   bool haveA = false, haveB = false;
   int cur_field = -1;
   int64_t field_line0 = 0;
@@ -431,6 +433,7 @@ private:
     sep->set_std(s);
     deint.forget();
     pic_levels.set_std(s);
+    meter.set_std(s, &s == &kPal);
     stream_epoch++;
     drawer.set_std(s);
     burst.set_std(&s == &kPal);
@@ -603,7 +606,11 @@ private:
     // jumped, the line's own being known; nor the picture's last, which may end at an equalising pulse.)
     const bool torn_line = !locked && !own && clean() && l.k < std_->window.lines - 1;
     pic_levels.set_on(pic.auto_levels);
-    if (comb) sep->set_detail(pic.detail);
+    if (comb) {
+      sep->set_detail(pic.detail);
+      const LevelPair lv = drawn_against(l);
+      if (meter.line(R, l.ls, l.k, 2.5f * (lv.blank - lv.tip), locked && !own && !hold.holding())) meter.log();
+    }
     if (picture) {
       const LevelPair lv = drawn_against(l);
       pic_levels.line(R, l.ls, {levels.sign, lv.blank, 2.5f * (lv.blank - lv.tip)}, locked && !own, clean());

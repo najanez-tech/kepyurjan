@@ -1,4 +1,4 @@
-# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt4-latest.
+# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt5-latest.
 # main-latest is left alone.
 name: android
 
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: teszt4-apk
+  group: teszt5-apk
   cancel-in-progress: true
 
 jobs:
@@ -40,6 +40,12 @@ jobs:
           key: gradle-${{ hashFiles('android/**/*.kts', 'android/gradle.properties') }}
           restore-keys: gradle-
 
+      # the debug key between runs, so that a later build installs over this one
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: teszt-debug-key-1
+
       # the toolchain (Android SDK/NDK, JDK, Gradle, CMake, mipsel binutils) comes from shell.nix
       - name: Build
         run: nix-shell --run "cd android && gradle --no-daemon -q testPhoneDebugUnitTest testQuestDebugUnitTest assemblePhoneDebug assembleQuestDebug"
@@ -48,10 +54,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt4-quest.apk
-          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt4-telefon.apk
+          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt5-quest.apk
+          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt5-telefon.apk
           short=$(git rev-parse --short HEAD)
-          echo "Test build at ${short} (phone: kepyur-teszt4-telefon.apk, Quest: kepyur-teszt4-quest.apk): Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 4." > notes.md
-          gh release delete teszt4-latest --yes --cleanup-tag || true
-          gh release create teszt4-latest kepyur-teszt4-quest.apk kepyur-teszt4-telefon.apk --prerelease --target "$GITHUB_SHA" \
-            --title "teszt4 (${short})" --notes-file notes.md
+          echo "Test build at ${short} (phone: kepyur-teszt5-telefon.apk, Quest: kepyur-teszt5-quest.apk): Measures the detail in the signal (log lines \"detail:\"). Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 5." > notes.md
+          gh release delete teszt5-latest --yes --cleanup-tag || true
+          gh release create teszt5-latest kepyur-teszt5-quest.apk kepyur-teszt5-telefon.apk --prerelease --target "$GITHUB_SHA" \
+            --title "teszt5 (${short})" --notes-file notes.md

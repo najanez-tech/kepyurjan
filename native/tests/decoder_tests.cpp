@@ -15,6 +15,7 @@
 
 #include "biquad.h"
 #include "decoder_tests.h"
+#include "detail_meter.h"
 #include "line_separator.h"
 #include "deinterlace.h"
 #include "field_rhythm.h"
@@ -1120,6 +1121,48 @@ static void detail_keeps_the_stripes_of_a_noisy_signal() {
   }
 }
 
+// The detail meter (detail_meter.h): brightness at 2 and at 5 MHz, colour at the subcarrier and noise each read in their
+// own row, at their size, though the noise is larger than the fine stripes; lines that begin between two samples.
+static void the_meter_tells_detail_from_colour_and_noise() {
+  for (const Tv *tv : kBothTv) {
+    DetailMeter meter;
+    meter.set_std(tv->std, tv->v_switch);
+    SampleRings R;
+    Noise noise{11};
+    const double T = tv->line_us * kUs;
+    double ls = 100.3;
+    bool ready = false;
+    int64_t i = 0;
+    for (int64_t n = 0; !ready && n < 2000000; n++, ls += T) {
+      const int64_t k = n % (tv->std.window.lines + 10) - 10;
+      std::vector<float> d;
+      for (; i < static_cast<int64_t>(ls + T); i++) {
+        const double us = (static_cast<double>(i) - ls) / kUs;
+        double v = noise.normal2(0.1).first;
+        if (k >= 0) v += 0.2 * std::sin(2 * M_PI * 2 * us) + 0.02 * std::sin(2 * M_PI * 5 * us) +
+                         0.1 * std::sin(2 * M_PI * tv->sub_hz / kFs * static_cast<double>(i));
+        d.push_back(static_cast<float>(v));
+      }
+      R.put_raw(d.data(), d.size());
+      R.n = R.w;
+      ready = meter.line(R, ls, k, 1, true);
+    }
+    CHECK(ready);
+    const DetailMeter::Reading &r = meter.reading();
+    const auto at = [](double mhz) { return static_cast<int>(std::lround((mhz - 1) / 0.5)); };
+    const int sub = at(tv->sub_hz * 1e-6);
+    // rms: 0.141, 0.0141, 0.0707; the noise 0.1 over 10 MHz, 0.0224 in half of one
+    const bool ok = std::fabs(r.bright[at(2)] - 0.141f) < 0.004f && std::fabs(r.bright[at(5)] - 0.0141f) < 0.002f &&
+                    std::fabs(r.colour[sub] - 0.0707f) < 0.004f && r.bright[sub] < 0.01f && r.colour[at(5)] < 0.004f &&
+                    std::fabs(r.noise[at(5)] - 0.0224f) < 0.002f && r.bright[at(6.5)] < 0.004f && r.empty > 100;
+    CHECK(ok);
+    if (shown(ok))
+      std::fprintf(stderr, "  %s, the meter: bright 2 MHz %.4f, 5 MHz %.4f, at the subcarrier %.4f, 6.5 MHz %.4f; colour %.4f, "
+                   "5 MHz %.4f; noise %.4f\n", tv->std.name, r.bright[at(2)], r.bright[at(5)], r.bright[sub], r.bright[at(6.5)],
+                   r.colour[sub], r.colour[at(5)], r.noise[at(5)]);
+  }
+}
+
 int main() {
   if (std::getenv("KP_TEST_DEBUG")) set_log_debug(true);
   the_comb_filter_is_on_by_default();
@@ -1155,6 +1198,7 @@ int main() {
   the_look_is_held_to_its_range();
   the_picture_is_adjusted_as_asked();
   detail_keeps_the_stripes_of_a_noisy_signal();
+  the_meter_tells_detail_from_colour_and_noise();
   a_grey_picture_is_adjusted_too();
   contrast_down_brings_back_what_was_over_white();
   adjusting_while_it_runs_keeps_the_lock();
