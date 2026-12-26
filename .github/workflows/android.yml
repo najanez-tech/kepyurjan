@@ -1,4 +1,4 @@
-# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt5-latest.
+# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt6-latest.
 # main-latest is left alone.
 name: android
 
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: teszt5-apk
+  group: teszt6-apk
   cancel-in-progress: true
 
 jobs:
@@ -54,10 +54,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt5-quest.apk
-          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt5-telefon.apk
+          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt6-quest.apk
+          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt6-telefon.apk
           short=$(git rev-parse --short HEAD)
-          echo "Test build at ${short} (phone: kepyur-teszt5-telefon.apk, Quest: kepyur-teszt5-quest.apk): Measures the detail in the signal (log lines \"detail:\"). Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 5." > notes.md
-          gh release delete teszt5-latest --yes --cleanup-tag || true
-          gh release create teszt5-latest kepyur-teszt5-quest.apk kepyur-teszt5-telefon.apk --prerelease --target "$GITHUB_SHA" \
-            --title "teszt5 (${short})" --notes-file notes.md
+          echo "Test build at ${short} (phone: kepyur-teszt6-telefon.apk, Quest: kepyur-teszt6-quest.apk): Picture size switch (720, 1440, HD). Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 6." > notes.md
+          gh release delete teszt6-latest --yes --cleanup-tag || true
+          gh release create teszt6-latest kepyur-teszt6-quest.apk kepyur-teszt6-telefon.apk --prerelease --target "$GITHUB_SHA" \
+            --title "teszt6 (${short})" --notes-file notes.md

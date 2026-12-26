@@ -107,9 +107,8 @@ void DetailMeter::log() const {
   KP_LOGI("detail: MHz       %s (%d lines, %d empty; 1000 is black to white)", row([](int b) { return mhz(b); }, " %5.1f").c_str(), r.lines, r.empty);
   KP_LOGI("detail: signal    %s", row([&](int b) { return 1000 * r.all[b]; }, " %5.1f").c_str());
   KP_LOGI("detail: noise     %s", row([&](int b) { return 1000 * r.noise[b]; }, " %5.1f").c_str());
-  KP_LOGI("detail: brightness%s", row([&](int b) { return 1000 * r.bright[b]; }, " %5.1f").c_str());
-  KP_LOGI("detail: colour    %s", row([&](int b) { return 1000 * r.colour[b]; }, " %5.1f").c_str());
-  KP_LOGI("detail: sharp %%   %s", row([&](int b) { return 100 * r.sharp(b); }, " %5.0f").c_str());
+  // (The brightness and colour rows are not logged: a camera that stands still shows the meter the same five places of its
+  // picture for ever, and a leaning edge at one of them reads as nothing. They need more places first.)
 }
 
 }  // namespace kp

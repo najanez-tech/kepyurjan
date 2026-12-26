@@ -104,6 +104,8 @@ public:
     if (snr >= 70) return 5 + (kEdgeMhz - 5) * (snr - 70) / 60;
     return snr >= 15 ? 3 + 2 * (snr - 15) / 55 : 3;
   }
+  // kepyur: what the resampler leaves of brightness detail at so many MHz, at a detail setting (1: all of it).
+  static double brightness_gain(double mhz, int detail);
 
 protected:
   static constexpr float kEdgeMhz = 5.8f;  // the resampler's edge (-6 dB): the grid's Nyquist is 6.8 MHz

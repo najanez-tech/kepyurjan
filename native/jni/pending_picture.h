@@ -32,7 +32,12 @@ public:
       _y1 = _have ? std::max(_y1, f.y1) : f.y1;
     }
     _have = true;
+    detail = f.detail, sync_snr = f.sync_snr;
   }
+
+  // The newest frame's (Frame), for the Enlarger
+  int detail = 0;
+  float sync_snr = 0;
 
   // What came since the last take, into px, the taker's whole picture (the one it passed the last time): w x h
   // RGBX with lines y0 <= y < y1 new. Only when have().

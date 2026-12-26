@@ -67,13 +67,13 @@ android {
     productFlavors {
         create("phone") {
             dimension = "device"
-            applicationIdSuffix = ".teszt5"  // this branch: installs beside the main build
-            versionNameSuffix = "-teszt5"
+            applicationIdSuffix = ".teszt6"  // this branch: installs beside the main build
+            versionNameSuffix = "-teszt6"
         }
         create("quest") {
             dimension = "device"
-            applicationIdSuffix = ".teszt5"  // this branch: installs beside the main build
-            versionNameSuffix = "-teszt5"
+            applicationIdSuffix = ".teszt6"  // this branch: installs beside the main build
+            versionNameSuffix = "-teszt6"
             externalNativeBuild { cmake { arguments += "-DKEPYUR_QUEST=ON" } }
         }
     }

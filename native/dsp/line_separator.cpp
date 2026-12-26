@@ -226,6 +226,16 @@ private:
 
 }  // namespace
 
+double LineSeparator::brightness_gain(double mhz, int detail) {
+  // (make_resampler's taps, at a place in the middle of its run of them: the gain is the same all along)
+  constexpr int kTaps = 16;
+  double v[kTaps];
+  float h[kTaps];
+  for (int t = 0; t < kTaps; t++) v[t] = tap(t - (kTaps / 2 - 1) - 0.25, kTaps / 2, edge_mhz(detail) * 1e6 / kDecoderFs, 6.0);
+  normalised(v, h, kTaps);
+  return gain_at(h, kTaps, 2 * M_PI * mhz * 1e6 / kDecoderFs);
+}
+
 std::unique_ptr<LineSeparator> LineSeparator::make(const FilterColour &filter, [[maybe_unused]] bool half) {
 #if defined(__aarch64__)
   if (half) return std::make_unique<Separator<Lanes16>>(filter);

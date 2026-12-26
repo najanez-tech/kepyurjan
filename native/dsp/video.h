@@ -44,6 +44,8 @@ struct Frame {
   const VideoStd *std;  // the analog standard
   int y0 = 0, y1 = height;  // the lines that are new with this frame (unless said: all of them) ...
   LineTimes times{};    // ... and when they were taken
+  int detail = 0;       // PictureOpts::detail as they were drawn ...
+  float sync_snr = 0;   // ... and how clean the sync read then (DecoderStats::sync_snr), for the Enlarger
   bool finished() const { return y1 >= height; }
 };
 using FrameSink = std::function<void(const Frame &)>;

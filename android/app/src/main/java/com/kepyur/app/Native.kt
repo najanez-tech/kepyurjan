@@ -43,6 +43,8 @@ object Native {
     @JvmStatic external fun setAutoLevels(on: Boolean)
     /** Settings' Sharpness: 0 (off) to 3; from the next line on. */
     @JvmStatic external fun setSharpness(s: Int)
+    /** Settings' Picture size: 0 (720 a line, as decoded), 1 (1440 a line), 2 (1440 and twice the lines); from the next frame on. */
+    @JvmStatic external fun setPictureSize(size: Int)
     /** Settings' Detail: 0 (Normal) to 2 (Max); from the next line on. */
     @JvmStatic external fun setDetail(d: Int)
     /** Settings' Smooth lines: the lines between a field's own are interpolated, not drawn twice; from the next line on. */

@@ -131,6 +131,12 @@ if(NOT ANDROID)
     target_compile_options(${t} PRIVATE -O1 -g -Wall -Wextra -UNDEBUG)
     add_test(NAME ${t} COMMAND ${t})
   endforeach()
+  # the picture made larger for the screen
+  add_executable(kp_enlarge_tests tests/enlarge_tests.cpp)
+  target_link_libraries(kp_enlarge_tests PRIVATE kepyur_dsp)
+  target_compile_options(kp_enlarge_tests PRIVATE -O2 -Wall -Wextra)
+  add_test(NAME enlarge COMMAND kp_enlarge_tests)
+  set_tests_properties(enlarge PROPERTIES LABELS kp)
   # the app's picture between the decoder and the screen (whole frames and strips), without Android
   add_executable(kp_pending_picture_test tests/pending_picture_test.cpp)
   target_include_directories(kp_pending_picture_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

@@ -736,7 +736,7 @@ private:
   void emit_frame(int y0, int y1, const LineTimes &t) {
     const int H = std_->window.frame_lines();
     if (y1 >= H) frames_out++;
-    if (sink) sink(Frame{frame.data(), kPictureWidth, H, std_, y0, y1, t});
+    if (sink) sink(Frame{frame.data(), kPictureWidth, H, std_, y0, y1, t, comb ? pic.detail : 0, sync_snr()});
   }
 
   // The line in hand is closed, and the next begins at next_start. moved: its sync was at other levels than the

@@ -145,6 +145,9 @@ class SettingsScreen(ctx: Context, private val prefs: Prefs, version: String, pr
         }
         syncStrips()
         rowLine(stripsRow)
+        val sizeSeg = Segmented(context, listOf("720", "1440", "HD"), prefs.pictureSize, 42f) { prefs.pictureSize = it; onChanged("picture_size") }
+        rowLine(row("Picture size", cpu(), "Enlarges the picture before the screen does, and restores fine detail on a good signal. 1440 is twice as wide, HD twice as wide and high.", null)
+            .apply { addView(sizeSeg, LayoutParams(d(240f), -2).apply { marginStart = d(16f) }) })
         val detailSeg = Segmented(context, listOf("Normal", "Sharp", "Max"), prefs.detail, 42f) { prefs.detail = it; onChanged("detail") }
         rowLine(row("Detail", null, "Normal takes fine detail away as the signal gets noisier. Sharp and Max keep it on a good signal, with more grain.", null)
             .apply { addView(detailSeg, LayoutParams(d(240f), -2).apply { marginStart = d(16f) }) })

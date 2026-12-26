@@ -17,6 +17,7 @@
 #include <thread>
 #include <vector>
 
+#include "enlarge.h"
 #include "front_buffer.h"
 #include "log.h"
 #include "pending_picture.h"
@@ -68,6 +69,9 @@ public:
   // front-buffer drawing is on: a strip posted is a strip on the screen (Radio::set_strips)
   bool front_on() const { return _front_on; }
   void set_refresh(float hz) { _hz = hz; }
+  // Settings' Picture size (Enlarger::Size): from the next frame on. Made here, on the render thread: the decoder does
+  // not wait for it, and a strip that comes meanwhile goes with the next one.
+  void set_size(int size) { _size = std::clamp(size, 0, 2); }
   void set_layer_screen(float ms) { _layer_ms = ms; }
   // The window is a Quest layer, which takes strips too (Native.setLayerStrips): each is posted as it comes, the
   // whole picture with it. The layer's queue keeps the newest: 485 posts a second at 120 Hz never waited over
@@ -100,7 +104,11 @@ private:
     int w = 0, h = 0, y0 = 0, y1 = 0, geom_w = 0, geom_h = 0;
     ANativeWindow *win = nullptr;  // the render thread's own reference
     FrontBuffer fb;
+    Enlarger enlarger;
+    int size_was = 0;
     for (;;) {
+      int detail;
+      float snr;
       std::chrono::steady_clock::time_point t_post;
       bool got, again = false;
       {
@@ -125,26 +133,38 @@ private:
           t_post = _t_post;
           _pending.take(px, w, h, y0, y1);
         }
+        detail = _pending.detail, snr = _pending.sync_snr;
       }
       if (!(got || again) || !win) continue;
-      if (again) y0 = 0, y1 = h;
+      const int size = _size;
+      if (again || size != size_was) y0 = 0, y1 = h;
+      size_was = size;
+      // what goes to the screen: the picture as it is, or made larger
+      const uint8_t *out = px.data();
+      int ow = w, oh = h;
+      if (size != Enlarger::kSame) {
+        enlarger.tune(detail, snr);  // (a filter that has changed: the lines come by it as they are drawn next)
+        enlarger.run(px.data(), w, h, y0, y1, static_cast<Enlarger::Size>(size));
+        out = enlarger.out(), ow = enlarger.width(), oh = enlarger.height();
+      }
       bool shown = false;
       if (fb.on()) {
-        shown = fb.draw(px.data(), w, h, y0, y1);
+        shown = fb.draw(out, ow, oh, y0, y1);
         if (!shown) _front_on = false;
         if (fb.swaps_lost()) _front_on = fb.up(win);  // a fresh surface, the compositor taking its buffer at every refresh
       } else {
-        if (geom_w != w || geom_h != h) {
-          ANativeWindow_setBuffersGeometry(win, w, h, WINDOW_FORMAT_RGBX_8888);
-          geom_w = w;
-          geom_h = h;
+        if (geom_w != ow || geom_h != oh) {
+          ANativeWindow_setBuffersGeometry(win, ow, oh, WINDOW_FORMAT_RGBX_8888);
+          KP_LOGI("screen: the picture goes out at %d x %d", ow, oh);
+          geom_w = ow;
+          geom_h = oh;
         }
         ANativeWindow_Buffer buf;
         if (ANativeWindow_lock(win, &buf, nullptr) == 0) {
-          const int rows = std::min(h, buf.height), cols = std::min(w, buf.width);
+          const int rows = std::min(oh, buf.height), cols = std::min(ow, buf.width);
           for (int y = 0; y < rows; y++)
             std::memcpy(static_cast<uint32_t *>(buf.bits) + static_cast<size_t>(y) * buf.stride,
-                        px.data() + static_cast<size_t>(y) * w * 4, static_cast<size_t>(cols) * 4);
+                        out + static_cast<size_t>(y) * ow * 4, static_cast<size_t>(cols) * 4);
           ANativeWindow_unlockAndPost(win);
           shown = true;
         }
@@ -163,6 +183,7 @@ private:
   std::condition_variable _cv;
   ANativeWindow *_win = nullptr;  // under _m: the window last given, and whether to draw into its front buffer
   bool _front = false, _win_new = false;
+  std::atomic<int> _size{0};  // set_size
   std::atomic<float> _hz{0};  // the display's refresh rate
   std::atomic<float> _layer_ms{0};  // set_layer_screen (the Quest's alone)
   std::atomic<bool> _layer_strips{false};  // set_layer_strips
@@ -302,6 +323,10 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setAutoLevels(JNIEnv *, jclass
 
 JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setSharpness(JNIEnv *, jclass, jint s) {
   if (g_radio) g_radio->set_sharpness(s);
+}
+
+JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setPictureSize(JNIEnv *, jclass, jint size) {
+  if (g_render) g_render->set_size(size);
 }
 
 JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setDetail(JNIEnv *, jclass, jint d) {

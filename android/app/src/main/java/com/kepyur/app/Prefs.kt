@@ -48,6 +48,10 @@ class Prefs(ctx: Context) {
     var sharpness: Int
         get() = p.getInt("sharpness", 0).coerceIn(0, 3)
         set(v) = p.edit().putInt("sharpness", v).apply()
+    /** Picture size: 0 (720 wide, as decoded), 1 (1440 wide), 2 (1440 wide and twice as high) */
+    var pictureSize: Int
+        get() = p.getInt("picture_size", 0).coerceIn(0, 2)
+        set(v) = p.edit().putInt("picture_size", v).apply()
     /** Detail: 0 (Normal: less of it the noisier the signal), 1 (Sharp), 2 (Max) */
     var detail: Int
         get() = p.getInt("detail", 0).coerceIn(0, 2)
