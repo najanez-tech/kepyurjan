@@ -197,6 +197,7 @@ PictureOpts Radio::picture_opts(bool boost) const {
           .strips = _strips.load() && !_stabilize.load(), .hold_torn = boost, .noise_filter = boost || _noise_filter.load(),
           .auto_levels = _auto_levels.load(),
           .sharpness = static_cast<uint8_t>(_sharpness.load() & 3),
+          .detail = static_cast<uint8_t>(_detail.load() & 3),
           .brightness = _brightness.load(), .contrast = _contrast.load(), .saturation = _saturation.load()};
 }
 

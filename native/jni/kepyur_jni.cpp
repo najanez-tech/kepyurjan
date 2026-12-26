@@ -304,6 +304,10 @@ JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setSharpness(JNIEnv *, jclass,
   if (g_radio) g_radio->set_sharpness(s);
 }
 
+JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setDetail(JNIEnv *, jclass, jint d) {
+  if (g_radio) g_radio->set_detail(d);
+}
+
 JNIEXPORT void JNICALL Java_com_kepyur_app_Native_setSmoothLines(JNIEnv *, jclass, jboolean on) {
   if (g_radio) g_radio->set_smooth_lines(on);
 }

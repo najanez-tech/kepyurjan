@@ -15,6 +15,7 @@
 
 #include "biquad.h"
 #include "decoder_tests.h"
+#include "line_separator.h"
 #include "deinterlace.h"
 #include "field_rhythm.h"
 #include "filter_colour.h"
@@ -1073,6 +1074,52 @@ static void adjusting_while_it_runs_keeps_the_lock() {
     }
 }
 
+// Detail (PictureOpts::detail): on a signal whose sync reads just under 30, stripes of 5 MHz are
+// gone at 0 and there at 1 and 2; and it changes while the decoder runs, with the lock and the colours as they were.
+static void detail_keeps_the_stripes_of_a_noisy_signal() {
+  CHECK(LineSeparator::roll_off(55) < 4.6f && LineSeparator::roll_off(55, 1) == 0 && LineSeparator::roll_off(200) == 0);
+  for (int d = 0; d < 3; d++) CHECK(LineSeparator::roll_off(10, d) == 3);
+  for (const Tv *tv : kBothTv) {
+    Signal s = colour_video(*tv, 0.9, [&](double us) {
+      return us > 20 && us < 50 ? Yuv{2 + 1.5 * std::sin(2 * M_PI * 5 * us), 0, 0} : Yuv{2, us > 52 ? 0.3 : 0, 0};
+    });
+    Noise noise{7};
+    for (float &v : s.d) v += static_cast<float>(noise.normal2(0.25).first);
+    // The stripes' size along the line, and the colour beside them, the mean over rows and pictures
+    struct Seen { double re[720] = {}, blue = 0; int n = 0; } seen[4];
+    const size_t part = s.d.size() / 4;
+    size_t now = 0;
+    FrontEnd fe(kFs, 0, [&](const Frame &f) {
+      const size_t k = now / part;
+      if (now % part < part / 3 || k > 3) return;
+      Seen &e = seen[k];
+      for (int y = 100; y < 300; y += 2, e.n++) {
+        const uint8_t *row = f.data + static_cast<size_t>(y) * f.width * 4;
+        for (int x = 0; x < 720; x++) e.re[x] += row[4 * x + 1];
+        for (int x = 610; x < 670; x++) e.blue += (row[4 * x + 2] - row[4 * x]) / 60.0;
+      }
+    });
+    constexpr int kDetail[4] = {0, 1, 2, 0};
+    feed(fe, s, [&](size_t at) {
+      now = at;
+      fe.set_picture({.detail = static_cast<uint8_t>(kDetail[std::min<size_t>(at / part, 3)])});
+    });
+    double size[4], blue[4];
+    for (int k = 0; k < 4; k++) {
+      double c = 0, q = 0;
+      for (int x = 200; x < 440; x++) c += seen[k].re[x] * std::cos(2 * M_PI * 0.375 * x), q += seen[k].re[x] * std::sin(2 * M_PI * 0.375 * x);
+      size[k] = 2 * std::hypot(c, q) / 240 / std::max(seen[k].n, 1), blue[k] = seen[k].blue / std::max(seen[k].n, 1);
+    }
+    const DecoderStats st = fe.stats();
+    const bool ok = size[1] > 2 * size[0] && size[2] > 1.1 * size[1] && std::fabs(size[3] - size[0]) < 3 &&
+                    std::fabs(blue[1] - blue[0]) < 4 && std::fabs(blue[2] - blue[0]) < 4 && st.acquisitions == 1 && st.losses == 0;
+    CHECK(ok);
+    if (shown(ok))
+      std::fprintf(stderr, "  %s, detail 0 1 2 0 (sync snr %.0f): stripes %.1f %.1f %.1f %.1f, blue %.1f %.1f %.1f %.1f\n",
+                   tv->std.name, st.sync_snr, size[0], size[1], size[2], size[3], blue[0], blue[1], blue[2], blue[3]);
+  }
+}
+
 int main() {
   if (std::getenv("KP_TEST_DEBUG")) set_log_debug(true);
   the_comb_filter_is_on_by_default();
@@ -1107,6 +1154,7 @@ int main() {
   chip_colour_undoes_a_cut_sideband();
   the_look_is_held_to_its_range();
   the_picture_is_adjusted_as_asked();
+  detail_keeps_the_stripes_of_a_noisy_signal();
   a_grey_picture_is_adjusted_too();
   contrast_down_brings_back_what_was_over_white();
   adjusting_while_it_runs_keeps_the_lock();

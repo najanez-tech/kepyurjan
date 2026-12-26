@@ -48,6 +48,10 @@ class Prefs(ctx: Context) {
     var sharpness: Int
         get() = p.getInt("sharpness", 0).coerceIn(0, 3)
         set(v) = p.edit().putInt("sharpness", v).apply()
+    /** Detail: 0 (Normal: less of it the noisier the signal), 1 (Sharp), 2 (Max) */
+    var detail: Int
+        get() = p.getInt("detail", 0).coerceIn(0, 2)
+        set(v) = p.edit().putInt("detail", v).apply()
     /** Smooth lines: the lines between a field's own interpolated, not each line twice */
     var smoothLines: Boolean
         get() = p.getBoolean("smooth_lines", true)

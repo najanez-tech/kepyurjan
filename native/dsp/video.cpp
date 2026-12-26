@@ -603,6 +603,7 @@ private:
     // jumped, the line's own being known; nor the picture's last, which may end at an equalising pulse.)
     const bool torn_line = !locked && !own && clean() && l.k < std_->window.lines - 1;
     pic_levels.set_on(pic.auto_levels);
+    if (comb) sep->set_detail(pic.detail);
     if (picture) {
       const LevelPair lv = drawn_against(l);
       pic_levels.line(R, l.ls, {levels.sign, lv.blank, 2.5f * (lv.blank - lv.tip)}, locked && !own, clean());

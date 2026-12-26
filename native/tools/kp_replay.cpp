@@ -2,7 +2,7 @@
 // or .sigmf-data + .sigmf-meta) and print lock numbers. The bench for lock robustness.
 //
 //   kp_replay REC.cs16 [--offset HZ] [--start S] [--seconds S] [--cnr DB] [--frames] [--woven] [--stabilize] [-v]
-//       [--no-levels] [--no-flywheel] [--no-hold] [--no-coast] [--no-filter] [--ridge] [--hold-torn] [--noise-filter] [--follow]
+//       [--detail 0|1|2] [--no-levels] [--no-flywheel] [--no-hold] [--no-coast] [--no-filter] [--ridge] [--hold-torn] [--noise-filter] [--follow]
 //       --hold-torn, --noise-filter: the picture switches of video.h (PictureOpts). --follow: the carrier followed while
 //       the signal is weak (DecoderOpts::follow_carrier; with --ridge: the ridge under where it has a picture).
 //       --brightness N, --contrast N, --saturation N: the picture adjusted, -100 to 100 each (PictureOpts::look).
@@ -76,6 +76,7 @@ int main(int argc, char **argv) {
     else if (k == "--no-filter") o.channel_filter = false;
     else if (k == "--ridge") o.ridge = true;  // the ridge demodulator while the signal is weak (dsp/ridge.h)
     else if (k == "--hold-torn") pic.hold_torn = true;  // Hold torn lines (dsp/torn_lines.h)
+    else if (k == "--detail") pic.detail = std::atoi(v()) & 3;  // Detail (PictureOpts::detail)
     else if (k == "--noise-filter") pic.noise_filter = true;  // Noise filter (dsp/noise_filter.h)
     else if (k == "--brightness") pic.brightness = percent(v());
     else if (k == "--contrast") pic.contrast = percent(v());

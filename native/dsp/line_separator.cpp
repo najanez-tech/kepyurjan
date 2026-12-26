@@ -90,7 +90,8 @@ template <typename N> class Separator final : public LineSeparator {
 public:
   explicit Separator(const FilterColour &filter) : _filter(filter) {}
   void set_std(const VideoStd &s) override;
-  void sync_snr(float snr) override { set_luma_mhz(roll_off(snr)); }
+  void sync_snr(float snr) override { _snr = snr, set_luma_mhz(roll_off(snr, _detail)); }
+  void set_detail(int detail) override;
   void forget() override;
   int lag() const override { return _lag; }
   std::optional<Burst> take(const SampleRings &R, double ls, Place at, float sign, LevelPair lv) override;
@@ -147,6 +148,7 @@ private:
   static constexpr int kKept = 5;
 
   void set_luma_mhz(float mhz);
+  void make_resampler();
   static void put(T *h, const std::vector<float> &taps) {
     for (size_t t = 0; t < taps.size(); t++) h[t] = N::from(taps[t]);
   }
@@ -194,6 +196,8 @@ private:
   static_assert(kCT / 2 < 16 && kYT / 2 < 16 && kLT / 2 < 8);
   bool _roll = false;    // the brightness is rolled off ...
   float _roll_mhz = 0;   // ... from here
+  float _snr = 0;        // sync_snr()
+  int _detail = 0;       // set_detail()
   Line _line[kKept];     // the lines kept ...
   int _last = 0;         // ... the one that ended last, and the others before it in turn (back)
   // A line's colour band and low brightness are made whole only if it is in colour (take, bands). Whether the line
@@ -251,22 +255,7 @@ template <typename N> void Separator<N>::set_std(const VideoStd &s) {
   // was 0.85 of its size, and the picture's colours a sixth too strong.)
   static_assert(place(kNtsc, 5.55) >= 0 && place(kPal, 6.0) >= 0);  // (it is in the margin)
   _burst = _pal ? entries(6.0, 7.4) : entries(5.55, 7.2), _burst_level = _pal ? entries(6.05, 7.25) : entries(5.8, 7.0);
-  // The resampler: a low-pass with its edge at kEdgeMhz (the grid's Nyquist is 6.8: what lies above would fold back
-  // into the picture, and an FM signal's noise is strongest there), for each of kPhases + 1 points between two
-  // samples. And how much of the subcarrier it keeps, the mean over those points (flat across them): 0.92 of PAL's,
-  // its edge not far above; 0.997 of NTSC's.
-  const double fc = kEdgeMhz * 1e6 / kDecoderFs, half = kTaps / 2;
-  _h.resize(kPhases + 1);
-  double kept = 0;
-  for (int ph = 0; ph <= kPhases; ph++) {
-    double v[kTaps];
-    for (int t = 0; t < kTaps; t++) v[t] = tap(t - (half - 1) - static_cast<double>(ph) / kPhases, half, fc, 6.0);
-    float h[kTaps];
-    normalised(v, h, kTaps);
-    kept += gain_at(h, kTaps, _wsc);
-    std::copy_n(h, kTaps, _h[ph].data());
-  }
-  _kept = static_cast<float>(kept / (kPhases + 1));
+  make_resampler();
   for (int odd = 0; odd < 2; odd++) {
     _ec[odd].resize(kEntries), _es[odd].resize(kEntries);
     for (int x = 0; x < kEntries; x++) {
@@ -300,6 +289,33 @@ template <typename N> void Separator<N>::set_std(const VideoStd &s) {
   // (the roll-off's kernel is in pixels of this grid)
   _roll = false;
   set_luma_mhz(_roll_mhz);
+}
+
+// The resampler: a low-pass with its edge at kEdgeMhz (the grid's Nyquist is 6.8: what lies above would fold back
+// into the picture, and an FM signal's noise is strongest there), for each of kPhases + 1 points between two
+// samples. And how much of the subcarrier it keeps, the mean over those points (flat across them): 0.92 of PAL's,
+// its edge not far above; 0.997 of NTSC's. (kepyur: at detail 2 the edge is kWideMhz.)
+template <typename N> void Separator<N>::make_resampler() {
+  const double fc = edge_mhz(_detail) * 1e6 / kDecoderFs, half = kTaps / 2;
+  _h.resize(kPhases + 1);
+  double kept = 0;
+  for (int ph = 0; ph <= kPhases; ph++) {
+    double v[kTaps];
+    for (int t = 0; t < kTaps; t++) v[t] = tap(t - (half - 1) - static_cast<double>(ph) / kPhases, half, fc, 6.0);
+    float h[kTaps];
+    normalised(v, h, kTaps);
+    kept += gain_at(h, kTaps, _wsc);
+    std::copy_n(h, kTaps, _h[ph].data());
+  }
+  _kept = static_cast<float>(kept / (kPhases + 1));
+}
+
+template <typename N> void Separator<N>::set_detail(int detail) {
+  if (detail == _detail) return;
+  const bool edge = edge_mhz(detail) != edge_mhz(_detail);
+  _detail = detail;
+  if (edge) make_resampler();
+  set_luma_mhz(roll_off(_snr, _detail));
 }
 
 template <typename N> void Separator<N>::set_luma_mhz(float mhz) {
@@ -563,7 +579,7 @@ template <typename N> bool Separator<N>::draw(uint32_t *row, const Look &look) {
       _noise_filter.colour(_u.data(), _v.data(), mid.yl.data(), mid.noise, colour_on);
     if (_filter.on()) size_by_brightness(mid);
     const T *y = rolled_off();
-    const float edge = _roll ? _roll_mhz : kEdgeMhz;
+    const float edge = _roll ? _roll_mhz : edge_mhz(_detail);
     if (filter) y = _noise_filter.brightness(y, at_every_pixel(mid.yl.data()), mid.noise, edge, filter_on);
     paint(row, y, mid.k_uv, look);
   }

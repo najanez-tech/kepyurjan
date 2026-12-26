@@ -43,6 +43,8 @@ object Native {
     @JvmStatic external fun setAutoLevels(on: Boolean)
     /** Settings' Sharpness: 0 (off) to 3; from the next line on. */
     @JvmStatic external fun setSharpness(s: Int)
+    /** Settings' Detail: 0 (Normal) to 2 (Max); from the next line on. */
+    @JvmStatic external fun setDetail(d: Int)
     /** Settings' Smooth lines: the lines between a field's own are interpolated, not drawn twice; from the next line on. */
     @JvmStatic external fun setSmoothLines(on: Boolean)
     /** Settings' Weak signal boost: at 20 and 40 MS/s the carrier followed, torn lines held and the noise filter;

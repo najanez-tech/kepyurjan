@@ -142,8 +142,8 @@ struct Look {
 // takes effect within a line of video, without rebuilding the decoder (but the comb filter: as the FrontEnd was
 // made), and none of the switches holds the picture back (no added delay). All off by default but the comb filter. Smooth lines is from Play RX (github.com/scerstt/PlayRX,
 // GPL-2.0), where it was tuned on RTL8812BU adapters.
-// Four bytes, so that a set is stored and read whole (std::atomic<PictureOpts>).
-struct PictureOpts {
+// Eight bytes, so that a set is stored and read whole (std::atomic<PictureOpts>).
+struct alignas(8) PictureOpts {
   // Comb filter: how colour is kept out of the picture's brightness.
   //  on:  the whole-line separator (line_separator.h): one 3-line comb for brightness and colour. The fine
   //       detail is kept, with no rainbow fringes on it or on OSD text. Each line is drawn one line late
@@ -179,6 +179,10 @@ struct PictureOpts {
   bool auto_levels : 1 = false;
   // Sharpness (sharpen.h): 0 (off) to 3, the finished frame lines' fine detail across the line made stronger.
   uint8_t sharpness : 2 = 0;
+  // Detail (with the comb filter only): how much of the brightness's fine detail is kept. 0: the noisier the signal the
+  // less (LineSeparator::roll_off; about 4.5 MHz on a good real one). 1: all of it up to 5.8 MHz, but on a weak signal.
+  // 2: up to 6.4 MHz. More detail is more grain.
+  uint8_t detail : 2 = 0;
   // Brightness, contrast, saturation: -100 to 100 each (what is outside counts as the nearer end), 0: the picture as it
   // was sent. Brightness moves it up or down, by half of black to white at the ends. Contrast is the picture times 0
   // to 2, about black, which stays where it is; the colour with it, so that it looks no more or less coloured.
@@ -191,7 +195,7 @@ struct PictureOpts {
     return {gain, share(brightness) / 2, gain * (1 + share(saturation))};
   }
 };
-static_assert(sizeof(PictureOpts) == 4 && std::atomic<PictureOpts>::is_always_lock_free);
+static_assert(sizeof(PictureOpts) == 8 && std::atomic<PictureOpts>::is_always_lock_free);
 
 // Low latency: how many field lines a strip (PictureOpts::strips) holds: ~2 ms of picture, 8 strips a field NTSC,
 // 9 PAL.

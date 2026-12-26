@@ -65,6 +65,8 @@ public:
   // How clean the sync reads now (SyncNoise::snr): the noisier, the less of the brightness's fine detail is kept
   // (roll_off).
   virtual void sync_snr(float snr) = 0;
+  // kepyur: how much of the brightness's fine detail is kept (PictureOpts::detail), from the next line taken on.
+  virtual void set_detail(int detail) = 0;
   // The lines kept are forgotten: none of them is drawn, or combed with.
   virtual void forget() = 0;
   // How many lines apart the lines combed with each other are, and so how many lines late a line is drawn: 1 (NTSC),
@@ -93,7 +95,11 @@ public:
   // and not at all from there. (A clean real signal reads 50 to 60: about 4.5 MHz, past the luma comb's low-pass
   // still. Kept whole there, the picture was 0.2 dB further from the card and half a dB noisier from one picture to
   // the next than the luma comb's. The luma comb: the comb filter before this one.)
-  static float roll_off(float snr) {
+  // kepyur: that is for detail 0 (PictureOpts::detail). Above it nothing is rolled off from kSharpSnr up, where the noise
+  // it leaves is grain and not yet sparkles; under that it comes down to the same 3 MHz.
+  static float roll_off(float snr, int detail = 0) {
+    constexpr float kSharpSnr = 30;
+    if (detail > 0) return snr <= 0 || snr >= kSharpSnr ? 0 : snr > 15 ? 3 + (edge_mhz(detail) - 3) * (snr - 15) / (kSharpSnr - 15) : 3;
     if (snr <= 0 || snr >= 130) return 0;
     if (snr >= 70) return 5 + (kEdgeMhz - 5) * (snr - 70) / 60;
     return snr >= 15 ? 3 + 2 * (snr - 15) / 55 : 3;
@@ -101,6 +107,8 @@ public:
 
 protected:
   static constexpr float kEdgeMhz = 5.8f;  // the resampler's edge (-6 dB): the grid's Nyquist is 6.8 MHz
+  static constexpr float kWideMhz = 6.4f;  // ... and at detail 2
+  static constexpr float edge_mhz(int detail) { return detail >= 2 ? kWideMhz : kEdgeMhz; }
 };
 
 }  // namespace kp

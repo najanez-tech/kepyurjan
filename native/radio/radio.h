@@ -103,6 +103,8 @@ public:
   void set_auto_levels(bool on) { _auto_levels = on; }
   // Sharpness (PictureOpts::sharpness): 0 (off) to 3.
   void set_sharpness(int s) { _sharpness = std::clamp(s, 0, 3); }
+  // Detail (PictureOpts::detail): 0 (as the signal's noise allows) to 2.
+  void set_detail(int d) { _detail = std::clamp(d, 0, 2); }
   void set_smooth_lines(bool on) { _smooth_lines = on; }
   // Weak signal boost. At 20 and 40 MS/s fpvDROID's three: the carrier followed ahead of the discriminator while
   // the channel filter is in (dsp/carrier_track.h), lines torn by interference held from the picture before
@@ -258,6 +260,7 @@ private:
   std::atomic<bool> _stabilize{false};  // set_stabilize
   std::atomic<bool> _noise_filter{true}, _auto_levels{true};
   std::atomic<int> _sharpness{0};  // set_sharpness
+  std::atomic<int> _detail{0};     // set_detail
   std::atomic<bool> _smooth_lines{true};  // set_smooth_lines
   std::atomic<bool> _ridge{false};      // set_ridge
   std::atomic<int8_t> _brightness{0}, _contrast{0}, _saturation{0};  // set_look

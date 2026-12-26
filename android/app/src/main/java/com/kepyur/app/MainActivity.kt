@@ -115,6 +115,7 @@ open class MainActivity : Activity() {
         Native.setStabilize(prefs.stabilize)
         Native.setSmoothLines(prefs.smoothLines)
         Native.setSharpness(prefs.sharpness)
+        Native.setDetail(prefs.detail)
         Native.setNoiseFilter(prefs.noiseFilter)
         Native.setAutoLevels(prefs.autoLevels)
         Native.setRidge(prefs.ridge)
@@ -783,6 +784,7 @@ open class MainActivity : Activity() {
             "noise_filter" -> { Native.setNoiseFilter(prefs.noiseFilter); Native.log("settings: noise filter ${prefs.noiseFilter}") }
             "auto_levels" -> { Native.setAutoLevels(prefs.autoLevels); Native.log("settings: auto levels ${prefs.autoLevels}") }
             "sharpness" -> { Native.setSharpness(prefs.sharpness); Native.log("settings: sharpness ${prefs.sharpness}") }
+            "detail" -> { Native.setDetail(prefs.detail); Native.log("settings: detail ${prefs.detail}") }
             "smooth_lines" -> { Native.setSmoothLines(prefs.smoothLines); Native.log("settings: smooth lines ${prefs.smoothLines}") }
             "ridge" -> { Native.setRidge(prefs.ridge); Native.log("settings: weak signal boost ${prefs.ridge}") }
             "stabilize" -> { Native.setStabilize(prefs.stabilize); Native.log("settings: stabilize ${prefs.stabilize}") }  // (from the next field)

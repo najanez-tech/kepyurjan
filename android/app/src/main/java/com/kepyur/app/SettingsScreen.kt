@@ -145,6 +145,9 @@ class SettingsScreen(ctx: Context, private val prefs: Prefs, version: String, pr
         }
         syncStrips()
         rowLine(stripsRow)
+        val detailSeg = Segmented(context, listOf("Normal", "Sharp", "Max"), prefs.detail, 42f) { prefs.detail = it; onChanged("detail") }
+        rowLine(row("Detail", null, "Normal takes fine detail away as the signal gets noisier. Sharp and Max keep it on a good signal, with more grain.", null)
+            .apply { addView(detailSeg, LayoutParams(d(240f), -2).apply { marginStart = d(16f) }) })
         val sharpSeg = Segmented(context, listOf("Off", "1", "2", "3"), prefs.sharpness, 42f) { prefs.sharpness = it; onChanged("sharpness") }
         rowLine(row("Sharpness", cpu(), "Kepyur's own: makes edges and OSD text crisper. On a weak signal it makes the noise stronger too.", null)
             .apply { addView(sharpSeg, LayoutParams(d(240f), -2).apply { marginStart = d(16f) }) })
