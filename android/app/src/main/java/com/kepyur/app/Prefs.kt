@@ -38,7 +38,7 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putBoolean("stabilize", v).apply()
     /** Noise filter: colour speckle and grain taken out of the level parts of the picture */
     var noiseFilter: Boolean
-        get() = p.getBoolean("noise_filter", true)
+        get() = p.getBoolean("noise_filter", false)   // (off here: a television's processor is slow)
         set(v) = p.edit().putBoolean("noise_filter", v).apply()
     /** Auto levels: black and white at the camera's own range */
     var autoLevels: Boolean

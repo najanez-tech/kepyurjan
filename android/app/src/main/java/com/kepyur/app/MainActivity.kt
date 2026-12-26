@@ -754,10 +754,29 @@ open class MainActivity : Activity() {
     private var lastRs: RadioStatus? = null
     private var testLine: String? = null
 
+    /** A television's remote: any arrow or OK over the bare picture brings the buttons up; the arrows then go between them. */
+    override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        val ours = when (e.keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_MENU,
+            android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> true
+            else -> false
+        }
+        if (ours && !sliders.open && settings == null && tune == null && !panelShown && card.visibility != View.VISIBLE) {
+            if (!controls.up) {
+                if (e.action == android.view.KeyEvent.ACTION_DOWN) controls.revealForKeys()
+                return true
+            }
+            controls.reveal()
+        }
+        return super.dispatchKeyEvent(e)
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
             sliders.open -> sliders.hide()
+            controls.up && settings == null && tune == null && !panelShown -> controls.hideNow()
             settings != null -> closeSettings()
             tune != null -> { closeTune(); showPanel(true) }
             panelShown && !panelHeld -> leaveScan()

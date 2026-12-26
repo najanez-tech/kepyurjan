@@ -19,7 +19,7 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "0.1.0"
-        ndk { abiFilters += listOf("arm64-v8a") }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // (many televisions run a 32-bit Android)
         externalNativeBuild {
             cmake {
                 arguments += listOf(
@@ -67,8 +67,8 @@ android {
     productFlavors {
         create("phone") {
             dimension = "device"
-            applicationIdSuffix = ".teszt"   // this branch: installs beside the main build
-            versionNameSuffix = "-teszt3"
+            applicationIdSuffix = ".tv"   // this branch: installs beside the main build
+            versionNameSuffix = "-tv1"
         }
         create("quest") {
             dimension = "device"

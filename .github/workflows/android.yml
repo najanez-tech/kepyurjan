@@ -1,17 +1,17 @@
-# This branch: the phone and Quest test APKs (their own app, "Kepyur Teszt") on every push, as the pre-release teszt-latest.
+# This branch: the television APK (its own app, "Kepyur TV") on every push, as the pre-release tv-latest.
 # main-latest is left alone.
 name: android
 
 on:
   push:
-    branches: [teszt-elesites]
+    branches: [teszt-tv]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: teszt-apk
+  group: tv-apk
   cancel-in-progress: true
 
 jobs:
@@ -42,16 +42,15 @@ jobs:
 
       # the toolchain (Android SDK/NDK, JDK, Gradle, CMake, mipsel binutils) comes from shell.nix
       - name: Build
-        run: nix-shell --run "cd android && gradle --no-daemon -q testPhoneDebugUnitTest testQuestDebugUnitTest assemblePhoneDebug assembleQuestDebug"
+        run: nix-shell --run "cd android && gradle --no-daemon -q testPhoneDebugUnitTest assemblePhoneDebug"
 
       - name: Publish the test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt-quest.apk
-          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt-telefon.apk
+          cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-tv.apk
           short=$(git rev-parse --short HEAD)
-          echo "Test build at ${short} (phone: kepyur-teszt-telefon.apk, Quest: kepyur-teszt-quest.apk): smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur as Kepyur Teszt." > notes.md
-          gh release delete teszt-latest --yes --cleanup-tag || true
-          gh release create teszt-latest kepyur-teszt-quest.apk kepyur-teszt-telefon.apk --prerelease --target "$GITHUB_SHA" \
-            --title "teszt (${short})" --notes-file notes.md
+          echo "Android TV test build at ${short}: 32-bit and 64-bit ARM, Android 10 or newer." > notes.md
+          gh release delete tv-latest --yes --cleanup-tag || true
+          gh release create tv-latest kepyur-tv.apk --prerelease --target "$GITHUB_SHA" \
+            --title "tv (${short})" --notes-file notes.md

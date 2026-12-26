@@ -31,7 +31,7 @@ class Controls(ctx: Context, private val onChannels: () -> Unit, private val onH
         background = box(K.RAISED, 12f, context, K.BUTTON_LINE)
         setPadding(context.dpi(12f), 0, context.dpi(12f), 0)
         contentDescription = desc
-        isClickable = true
+        isClickable = true; isFocusable = true   // (a television's remote)
         setOnClickListener { reveal(); click() }
         addView(ImageView(context).apply { setImageDrawable(tinted(icon)) },
             LayoutParams(context.dpi(20f), context.dpi(20f)).apply { marginEnd = context.dpi(8f) })
@@ -69,6 +69,11 @@ class Controls(ctx: Context, private val onChannels: () -> Unit, private val onH
     }
 
     fun setChannel(name: String) { if (channel.text != name) channel.text = name }
+
+    /** A remote's key while the picture is all there is: up, the first button the one chosen. */
+    fun revealForKeys() { reveal(); getChildAt(0).let { if (it.isEnabled) it else getChildAt(2) }.requestFocus() }
+
+    fun hideNow() { if (up) toggle() }
 
     /** A tap on the picture: up if they are not, away at once if they are. */
     fun toggle() { if (up) { removeCallbacks(away); away.run() } else reveal() }
