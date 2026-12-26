@@ -51,7 +51,7 @@ jobs:
           cp android/app/build/outputs/apk/quest/debug/app-quest-debug.apk kepyur-teszt4-quest.apk
           cp android/app/build/outputs/apk/phone/debug/app-phone-debug.apk kepyur-teszt4-telefon.apk
           short=$(git rev-parse --short HEAD)
-          echo "Test build at ${short} (phone: kepyur-teszt4-telefon.apk, Quest: kepyur-teszt4-quest.apk): Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur as Kepyur Teszt." > notes.md
+          echo "Test build at ${short} (phone: kepyur-teszt4-telefon.apk, Quest: kepyur-teszt4-quest.apk): Detail switch (Normal, Sharp, Max); smoother lines, comb over frames, auto levels and noise filter from fpvDROID (GPL-2.0). Installs beside Kepyur and Kepyur Teszt as Kepyur Teszt 4." > notes.md
           gh release delete teszt4-latest --yes --cleanup-tag || true
           gh release create teszt4-latest kepyur-teszt4-quest.apk kepyur-teszt4-telefon.apk --prerelease --target "$GITHUB_SHA" \
             --title "teszt4 (${short})" --notes-file notes.md
