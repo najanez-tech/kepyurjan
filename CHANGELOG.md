@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## v0.2.0 — 2026-12-26
+
+- **See who is on a channel before you pick it** (phone, Quest and web): each channel the scan finds shows a picture from
+  its camera, a new one on every pass, dimmed when it is old. Tried on recordings, not live.
+- **Low band scans the low band only** (phone, Quest and web): it used to add it to the main one. Off, the scan takes the
+  main band only, and a switch takes effect at once. It is remembered, and an empty list tells you when it is on.
+- **No more rainbow snow on a weak signal** (phone, Quest and web): in short dips parts of the picture filled with specks of
+  every colour, because the decoder judged the colour's noise at the edge of each line only. It now looks in the picture
+  itself, and smooths the colour just where it is noisy. PAL and NTSC, all sample rates. Colours are a little paler there.
+  Tried on recordings of several cameras, not live.
+- **The yellow warning sees a torn picture** (phone, Quest and web): with Weak signal boost on it did not come however bad
+  the picture was, as it went by the sync alone, which the boost cleans up. It now also comes when more than 15 % of the
+  picture's lines are torn for half a second. Set on recordings, not flown.
+- **Fewer black dots on a weak signal** (phone, Quest and web, with Weak signal boost on): when the signal drops for a
+  moment, noise painted black dots in the sky and on roads, and white ones in dark places. They are now found, and filled
+  in from the lines above and below. Dense noise is thinned out, not gone. The picture comes a line (0.07 ms) later. Tried
+  on recordings, not live.
+- **Fewer torn lines where radio data goes missing** (phone, Quest and web, with Weak signal boost on): each gap left a few
+  lines of the picture shifted sideways. Tried on recordings, not live.
+- **Fewer dark and bright bands on a weak signal** (phone, Quest and web): with a video transmitter whose signal moves
+  with the brightness of the scene, a short dropout left a band of the picture too dark or too bright. Bands are down by
+  about 70 to 80 % on recordings of one, with Weak signal boost on. Tried on recordings, not live.
 - **Walk around with the room on** (Quest): leaving the headset's boundary no longer minimizes the app while your room
   shows, however faint: get up, change the battery and come back. With the room off the boundary works as before. Tried
   on a Quest 3S.

@@ -83,8 +83,9 @@ struct DecoderStats {
   float filter_centre = 0;                // ... its middle as the samples now coming went through it (MHz) ...
   float filter_levels = 0, filter_spectrum = 0;  // ... the width each rule last asked for (ChannelFilter::by_levels) ...
   uint64_t filter_changes = 0;            // ... and how often it has come in, gone out or been retuned
-  // Hold torn lines (PictureOpts::hold_torn): rows drawn torn, and rows shown as they were a frame ago
-  uint64_t rows_torn = 0, rows_held = 0;
+  // The picture's rows (torn_lines.h): drawn, those of them that were torn, and shown as they were a frame ago
+  // instead (PictureOpts::hold_torn)
+  uint64_t rows_drawn = 0, rows_torn = 0, rows_held = 0;
 };
 
 struct DecoderOpts {
@@ -126,6 +127,9 @@ struct DecoderOpts {
   // ridge is in by the follower's reading of the carrier, under where the follower has a picture and over where
   // there is no signal at all (FrontEnd::hand_over, demod.cpp).
   bool follow_carrier = false;
+  // Clicks taken out of the discriminator's output (clicks.h): a weak signal's black dots in bright parts of the
+  // picture, and white ones in dark. With it the stream reaches the decoder a line later, always.
+  bool clicks = false;
   // On an arm64 core with ARMv8.2's 16-bit float arithmetic (half.h: a Quest, most phones since 2018), fpvDROID's
   // filters in 16-bit floats, eight to a register where 32-bit ones are four: the channel filter and the carrier
   // follower's, at 40 MS/s the mixer, the halfband and the discriminator (not with the ridge without the follower),
@@ -203,10 +207,18 @@ static_assert(sizeof(PictureOpts) == 8 && std::atomic<PictureOpts>::is_always_lo
 // 9 PAL.
 constexpr int kStripRows = 32;
 
+// A hole in a block of discriminator output (FrontEnd::hole): the stream goes on after it from sample `at` on, and
+// `seconds` of it are missing there (0: no hole).
+struct Hole {
+  size_t at = 0;
+  double seconds = 0;
+};
+
 class Decoder;
 class ChannelFilter;
 class Ridge;
 class CarrierTrack;
+class Clicks;
 class Seam;
 class StuckLock;
 
@@ -233,8 +245,14 @@ public:
                     std::vector<uint8_t> *noisy = nullptr);
   bool takes_halves() const { return _half_demod != nullptr; }
   // noisy: of every 32 of d (TornLines::kMark), whether they are noise more than signal (null: not known).
-  void decode(const std::vector<float> &d, double t_end = 0, const uint8_t *noisy = nullptr);
-  // decode()'s side, ahead of the block after a hole in the stream: so many seconds of it are missing there.
+  // hole: hole() as of the demod() that made d.
+  void decode(const std::vector<float> &d, double t_end = 0, const uint8_t *noisy = nullptr, Hole hole = {});
+  // A hole in the stream, so many seconds of it missing. Ahead of demod(): missing(), ahead of the demod() of the block
+  // after it. The ridge and the clicks' repair hold the stream back, so it comes out in that block's output or a later
+  // one's: hole(), which goes with each block to decode(). Between the two halves, where whole outputs of demod() were
+  // dropped: lost(), decode()'s side, ahead of the decode() of the one after them.
+  void missing(double seconds);
+  Hole hole() const { return _hole; }
   void lost(double seconds);
   // At 10 MS/s the front end finds where to cut the band (seam.h), and a move of the cut through the signal makes a lock
   // from before it worthless. cuts(): demod()'s side, how many such moves lie ahead of the end of its last block. That goes
@@ -267,6 +285,8 @@ private:
   void bring_up(const cf *x, size_t n);
   Seam *_seam = nullptr;           // where the 10 MS/s band is cut (seam.h); null: not brought up
   unsigned _cuts = 0, _cuts_seen = 0;  // demod()'s side: cuts(); decode()'s: the last cut_at()
+  std::deque<Hole> _holes;         // demod()'s side: the holes on their way out, from the start of its next output ...
+  Hole _hole;                      // ... and hole()
   std::vector<float> _dbuf;
   std::atomic<PictureOpts> _picture;  // set_picture(): read by the decoder at each line
   // The carrier's offset from the stream centre (Hz), to bring to 0: the constructor's, for the front end's life (the
@@ -275,6 +295,7 @@ private:
   void tune(double hz);
   Decoder *_dec;
   Ridge *_ridge = nullptr;         // the ridge demodulator (ridge.h); null: none (DecoderOpts::ridge)
+  std::unique_ptr<Clicks> _clicks;  // clicks taken out (clicks.h); null: not (DecoderOpts::clicks)
   void hand_over(const float *r, const float *q, float *d, int n, float centre, bool look);
   // The carrier followed, behind the channel filter (DecoderOpts::follow_carrier; null: not); that filter's output
   // with the samples before it in front, which the follower reads back over and the discriminator reads as late;
@@ -293,7 +314,7 @@ private:
   std::vector<uint8_t> _noisy;  // feed()'s
   // The hand-over from the follower to the ridge, with both (demod.cpp): the carrier over the noise in 10 MHz as the
   // follower reads it, a ratio, lately; the ridge is in by it; and the follower's marks on their way to being as
-  // late as the ridge makes the stream
+  // late as the ridge and the clicks' repair make the stream
   std::atomic<float> _over{4};
   // the ridge looks; no signal at all; the ridge is in; and the follower rests meanwhile
   bool _armed = false, _none = false, _weak = false, _rest = false;

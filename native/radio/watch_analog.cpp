@@ -19,7 +19,11 @@ namespace {
 constexpr double kEdge = 16.5e6;     // usable +- span at 40 MS/s (BW40 DFIR is flat to ~17 MHz)
 constexpr double kEdge10 = 4.4e6;    // ... at 10 MS/s (the chip's 10 MHz channel: rules.h narrow_centre)
 constexpr double kNearCarrier = 3e6;  // a narrow step: a hump this close to a standard channel makes it a candidate
-constexpr double kCapture = 0.09;    // s of IQ per scan step (60 ms acquisition + ~300 lines)
+// s of IQ per scan step with a candidate: the check's 90 ms (check_video) and on to a whole picture in colour, which at
+// 10 MS/s comes later (the band's cut moved, seam.h, and the signal acquired again). Measured on recordings of a few
+// cameras: a whole picture after 77-100 ms, one in full colour after 94-120 ms, at 10 MS/s up to 178. So there is room
+// for the picture but none for its colour: from a camera that locks slower it can be grey or tinted.
+constexpr double capture_s(double fs) { return fs < 20e6 ? 0.18 : 0.12; }
 constexpr double kPsdSpan = 0.012;   // s of it for the spectrum
 
 #if defined(__aarch64__)
@@ -223,6 +227,7 @@ void Radio::watch_analog(Bank &b) {
     // picture there (the follower's filters are made for a 20 MS/s stream's signal)
     opts.ridge = ridge;
     opts.follow_carrier = ridge && b.fs >= 20e6;
+    opts.clicks = ridge;
     _fe = std::make_shared<FrontEnd>(b.fs, b.shift_hz, [this](const Frame &f) { on_frame(f); }, opts,
                                      picture_opts(ridge));
     _fe_fs = b.fs;
@@ -352,6 +357,7 @@ void Radio::demod_analog_loop() {
         _dpool.pop_back();
       }
     }
+    if (blk.lost > 0) blk.fe->missing(blk.lost);
     if (blk.n) blk.fe->demod_halves(blk.half.data(), blk.half.data() + blk.n, blk.n, d, &noisy);
     else blk.fe->demod(blk.iq.data(), blk.iq.size(), d, &noisy);
     {
@@ -363,13 +369,15 @@ void Radio::demod_analog_loop() {
     {
       std::lock_guard<std::mutex> l(_dqm);
       if (_dq.size() >= 128) {  // ~26 ms behind: drop the oldest (the decoder is told)
+        _dq.front().lost += _dq.front().hole.seconds;  // (goes with it)
         _dpool.push_back(drop_oldest(_dq).d);
         _ddropped++;
       }
       const unsigned cuts = blk.fe->cuts();
+      const Hole hole = blk.fe->hole();
       _dq.push_back(DBlock{std::move(blk.fe), std::move(d), blk.usb_q_ms,
                            std::chrono::duration<float, std::milli>(t_done - blk.t_in).count(), t_done,
-                           std::move(noisy), blk.span, blk.lost, cuts});
+                           std::move(noisy), blk.span, 0, hole, cuts});
     }
     _dqcv.notify_one();
     busy += std::chrono::duration<double>(t_done - ta).count();
@@ -437,6 +445,7 @@ void Radio::decode_analog_loop() {
   double busy = 0, cpu_t0 = thread_cpu_s();
   int64_t t0 = now_ms(), graded_ms = 0;
   PictureGrade grade(kPoorSyncSnr, kOkSyncSnr);
+  TornGrade torn;
   while (!_stop) {
     DBlock blk;
     {
@@ -453,7 +462,7 @@ void Radio::decode_analog_loop() {
       _fps_t0_ms = now_ms();
       for (auto &s : _lat_sum) s = 0;
       _lat_n = 0;
-      grade.reset(), _picture_poor = false;
+      grade.reset(), torn.reset(), _picture_poor = false;
       _steady_on = false;  // another stream: the stabilizer starts over
     }
     _lat_blk[0] = blk.usb_q_ms, _lat_blk[1] = blk.demod_ms;
@@ -462,11 +471,14 @@ void Radio::decode_analog_loop() {
     cur->set_picture(picture_opts(_ridge.load()));
     if (blk.lost > 0) cur->lost(blk.lost);
     cur->cut_at(blk.cuts);
-    cur->decode(blk.d, 0, blk.noisy.empty() ? nullptr : blk.noisy.data());
+    cur->decode(blk.d, 0, blk.noisy.empty() ? nullptr : blk.noisy.data(), blk.hole);
     busy += std::chrono::duration<double>(Clock::now() - ta).count();
-    if (const int64_t now = now_ms(); now - graded_ms >= 100) {  // the sync's noise, 10 times a second (0: not known)
+    if (const int64_t now = now_ms(); now - graded_ms >= 100) {  // 10 times a second
       graded_ms = now;
-      if (const float snr = cur->stats().sync_snr; snr > 0) grade.add(snr, 1, now), _picture_poor = grade.poor();
+      const DecoderStats s = cur->stats();
+      if (s.sync_snr > 0) grade.add(s.sync_snr, 1, now);  // (0: not known)
+      torn.add(s.rows_torn, s.rows_drawn, s.acquisitions, now);
+      _picture_poor = grade.poor() || torn.poor();
     }
     {
       std::lock_guard<std::mutex> l(_dqm);
@@ -548,7 +560,7 @@ void Radio::scan_analog(Bank &b) {
     _cap.emplace_back(static_cast<int16_t>(wsdr::la_i(w)), static_cast<int16_t>(wsdr::la_q(w)));
   }
   if (_cap.size() < _cap_need) return;
-  if (_cap_need < static_cast<size_t>(kCapture * fs)) {
+  if (_cap_need < static_cast<size_t>(capture_s(fs) * fs)) {
     // spectrum first: a step with no candidate is done now; otherwise keep capturing for the sync check
     std::vector<cf> x(_cap.size());
     for (size_t i = 0; i < _cap.size(); i++) x[i] = cf(_cap[i].real(), _cap[i].imag());
@@ -577,7 +589,7 @@ void Radio::scan_analog(Bank &b) {
       _humps.swap(cand);
     }
     if (!_humps.empty()) {
-      _cap_need = static_cast<size_t>(kCapture * fs);
+      _cap_need = static_cast<size_t>(capture_s(fs) * fs);
       return;
     }
   }
@@ -592,12 +604,13 @@ void Radio::scan_analog_done() {
   for (size_t i = 0; i < x.size(); i++) x[i] = cf(_cap[i].real(), _cap[i].imag());
   std::vector<Pilot> found;
   for (const auto &h : _humps) {
-    const auto vc = check_video(x.data(), x.size(), fs, h.offset_hz);
+    auto vc = check_video(x.data(), x.size(), fs, h.offset_hz);
     const double mhz = (centre + h.offset_hz) / 1e6;
     KP_LOGI("scan: %.1f MHz hump %+.2f MHz (%.1f MHz wide, %.1f dB) -> %s %s lock %.2f", centre / 1e6,
             h.offset_hz / 1e6, h.width_hz / 1e6, h.snr_db, vc.video ? "VIDEO" : "no video", vc.std_name, vc.lock);
     if (!vc.video) continue;
     Pilot pl;
+    pl.id = ++_pilot_id;
     pl.hz = mhz * 1e6;
     const auto *ch = nearest_channel(mhz);
     pl.name = ch ? ch->name : "";
@@ -605,6 +618,10 @@ void Radio::scan_analog_done() {
     pl.snr_db = h.snr_db;
     pl.width_hz = h.width_hz;
     pl.seen_ms = now_ms();
+    if (!vc.picture.empty()) {
+      pl.pic_id = ++_pic_id;
+      pl.pic = std::make_shared<const std::vector<uint8_t>>(std::move(vc.picture));
+    }
     found.push_back(pl);
   }
   _cap.clear();
@@ -619,7 +636,7 @@ void Radio::log_status_analog() {
   KP_LOGI("status: watch %.1f MHz, antennas %d (a %.0f b %.0f dB), cpu dsp %.0f%% demod %.0f%% decode %.0f%%, dropped usb "
           "%llu demod %llu decode %llu, restarts %llu, dropped banks %llu, "
           "reopens %llu, gain retries %u, %s %s%s lock %.2f fps %.0f, acq %llu lost %llu rephase %llu, holds %llu, fields "
-          "coasted %llu, sync snr %.0f, filter %.0f MHz at %+.2f (levels %.0f spectrum %.0f, %llu changes), cpu time: dsp %.0f%% "
+          "coasted %llu, sync snr %.0f, rows torn %llu of %llu, filter %.0f MHz at %+.2f (levels %.0f spectrum %.0f, %llu changes), cpu time: dsp %.0f%% "
           "demod %.0f%% decode %.0f%%, usb gaps 2/5/8 ms: %llu/%llu/%llu, latency usb queue %.1f demod %.1f decode queue %.1f "
           "decode %.1f field %.1f display %.1f screen %.1f = %.1f ms", _watch_hz / 1e6, _ants.load(), _ant_snr[0],
           _ant_snr[1], _load * 100, _mload * 100, _dload * 100,
@@ -629,7 +646,8 @@ void Radio::log_status_analog() {
           (unsigned long long)_reopens.load(), _rx ? _rx->status().gain_retries : 0u, _vstats.std_name, _vstats.colour ? "colour" : "grey", _vstats.holding ? " held" : _vstats.ridge ? " ridge" : "", _vstats.lock_recent, _fps,
           (unsigned long long)_vstats.acquisitions, (unsigned long long)_vstats.losses,
           (unsigned long long)_vstats.rephases, (unsigned long long)_vstats.holds,
-          (unsigned long long)_vstats.fields_coasted, _vstats.sync_snr, _vstats.filter_mhz,
+          (unsigned long long)_vstats.fields_coasted, _vstats.sync_snr,
+          (unsigned long long)_vstats.rows_torn, (unsigned long long)_vstats.rows_drawn, _vstats.filter_mhz,
           _vstats.filter_centre, _vstats.filter_levels, _vstats.filter_spectrum,
           (unsigned long long)_vstats.filter_changes, _cpu * 100, _mcpu * 100, _dcpu * 100,
           (unsigned long long)_usb_gaps[0].load(), (unsigned long long)_usb_gaps[1].load(),
